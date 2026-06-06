@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queue Pro</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --primary:#6366f1;--primary-dark:#4338ca;--secondary:#06b6d4;
+  --sidebar:#1e1b4b;--sidebar-text:rgba(255,255,255,.65);
+  --success:#10b981;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6;
+  --bg:#f0f4ff;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-400:#94a3b8;
+  --gray-600:#475569;--gray-800:#1e293b;--text:#334155;
+  --shadow:0 1px 3px rgba(0,0,0,.1);--shadow-md:0 4px 12px rgba(0,0,0,.12);
+  --radius:10px;--font:'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+
+/* ===== SIDEBAR ===== */
+.sidebar{width:240px;background:var(--sidebar);color:#fff;display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;transition:background .3s;}
+.logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:12px;cursor:pointer;}
+.logo-icon{width:40px;height:40px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;flex-shrink:0;transition:background .3s;}
+.logo-text h2{font-size:15px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;}
+.logo-text p{font-size:11px;color:rgba(255,255,255,.5);margin-top:1px;}
+.nav{flex:1;padding:12px 0;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 18px;cursor:pointer;transition:.2s;border-left:3px solid transparent;color:var(--sidebar-text);font-size:14px;font-weight:500;}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+.nav-item.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--secondary);}
+.nav-icon{font-size:16px;width:20px;text-align:center;}
+.nav-badge{background:var(--danger);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:auto;}
+.sidebar-footer{padding:14px 18px;border-top:1px solid rgba(255,255,255,.1);}
+.sidebar-footer button{width:100%;background:rgba(255,255,255,.1);border:none;color:rgba(255,255,255,.7);padding:9px;border-radius:7px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:8px;transition:.15s;}
+.sidebar-footer button:hover{background:rgba(255,255,255,.18);color:#fff;}
+
+/* ===== MAIN ===== */
+.main{margin-left:240px;flex:1;display:flex;flex-direction:column;}
+.topbar{background:#fff;padding:13px 26px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow);position:sticky;top:0;z-index:50;}
+.topbar h1{font-size:18px;font-weight:600;color:var(--gray-800);}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.date-chip{background:var(--gray-100);border-radius:6px;padding:5px 11px;font-size:12px;color:var(--gray-600);font-weight:500;}
+.content{padding:20px 26px;flex:1;}
+.page{display:none;}.page.active{display:block;}
+
+/* ===== BUTTONS ===== */
+.btn{padding:8px 15px;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:.15s;font-family:var(--font);}
+.btn-primary{background:var(--primary);color:#fff;} .btn-primary:hover{background:var(--primary-dark);}
+.btn-success{background:var(--success);color:#fff;} .btn-success:hover{filter:brightness(.9);}
+.btn-warning{background:var(--warning);color:#fff;}
+.btn-danger{background:#fee2e2;color:var(--danger);} .btn-danger:hover{background:#fecaca;}
+.btn-secondary{background:var(--gray-100);color:var(--gray-800);border:1px solid var(--gray-200);} .btn-secondary:hover{background:var(--gray-200);}
+.btn-info{background:#dbeafe;color:#1d4ed8;}
+.btn-sm{padding:5px 10px;font-size:12px;} .btn-lg{padding:12px 22px;font-size:15px;}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary);} .btn-outline:hover{background:var(--primary);color:#fff;}
+.icon-btn{padding:7px;border-radius:7px;background:var(--gray-100);border:1px solid var(--gray-200);cursor:pointer;font-size:14px;}
+
+/* ===== STATS ===== */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.stat-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;display:flex;align-items:center;gap:14px;}
+.stat-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.si-blue{background:#eff6ff;} .si-green{background:#f0fdf4;} .si-yellow{background:#fffbeb;} .si-purple{background:#faf5ff;} .si-red{background:#fef2f2;}
+.stat-info h3{font-size:26px;font-weight:700;color:var(--gray-800);}
+.stat-info p{font-size:12px;color:var(--gray-400);margin-top:1px;}
+
+/* ===== CARDS ===== */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;}
+.card-title{font-size:15px;font-weight:600;margin-bottom:14px;}
+
+/* ===== QUEUE DISPLAY ===== */
+.q-hero{background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:14px;padding:26px;color:#fff;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;}
+.q-hero-left h4{font-size:13px;opacity:.8;margin-bottom:4px;}
+.q-hero-num{font-size:76px;font-weight:800;line-height:1;}
+.q-hero-name{font-size:16px;opacity:.9;margin-top:5px;}
+.q-hero-svc{font-size:13px;opacity:.7;margin-top:3px;}
+.q-hero-actions{display:flex;flex-direction:column;gap:10px;min-width:160px;}
+.btn-call{background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.35);padding:11px 18px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;font-family:var(--font);}
+.btn-call:hover{background:rgba(255,255,255,.3);}
+.btn-done{background:#10b981;color:#fff;padding:11px 18px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;border:none;transition:.15s;font-family:var(--font);}
+.btn-done:hover{background:#059669;}
+.q-wait-count{text-align:center;font-size:12px;opacity:.75;margin-top:6px;}
+
+/* ===== QUEUE LIST ===== */
+.q-list{display:flex;flex-direction:column;}
+.q-item{display:flex;align-items:center;gap:13px;padding:12px 16px;border-bottom:1px solid var(--gray-100);transition:.15s;}
+.q-item:hover{background:#f8fafc;}
+.q-num-box{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;flex-shrink:0;}
+.qn-waiting{background:#eff6ff;color:var(--info);}
+.qn-serving{background:#f0fdf4;color:var(--success);}
+.qn-done{background:#f1f5f9;color:var(--gray-400);}
+.qn-skipped{background:#fff7ed;color:#f97316;}
+.q-info{flex:1;min-width:0;}
+.q-info h4{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.q-info p{font-size:12px;color:var(--gray-400);margin-top:2px;}
+.q-actions{display:flex;gap:5px;flex-shrink:0;}
+
+/* ===== BADGES ===== */
+.badge{padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.b-waiting{background:#dbeafe;color:#1d4ed8;}
+.b-serving{background:#d1fae5;color:#065f46;}
+.b-done{background:#f1f5f9;color:#64748b;}
+.b-skipped{background:#ffedd5;color:#c2410c;}
+.b-scheduled{background:#e0e7ff;color:#3730a3;}
+.b-confirmed{background:#d1fae5;color:#065f46;}
+.b-cancelled{background:#fee2e2;color:#991b1b;}
+.b-walkin{background:#fef9c3;color:#92400e;}
+.b-sheets{background:#d1fae5;color:#065f46;}
+
+/* ===== TOOLBAR ===== */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
+.sbox{flex:1;min-width:180px;position:relative;}
+.sbox input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--gray-200);border-radius:7px;font-size:13px;outline:none;font-family:var(--font);}
+.sbox input:focus{border-color:var(--primary);}
+.sbox .sicon{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--gray-400);}
+select,input[type=date],input[type=time]{padding:9px 12px;border:1px solid var(--gray-200);border-radius:7px;font-size:13px;outline:none;background:#fff;font-family:var(--font);}
+
+/* ===== TWO COL ===== */
+.two-col{display:grid;grid-template-columns:1fr 340px;gap:18px;}
+
+/* ===== TABLE ===== */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;padding:11px 14px;font-size:11px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.05em;background:var(--gray-100);border-bottom:1px solid var(--gray-200);}
+td{padding:12px 14px;font-size:13px;border-bottom:1px solid var(--gray-100);}
+tr:hover td{background:#f8fafc;}
+
+/* ===== MODAL ===== */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15);animation:up .2s ease;}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.mh{padding:18px 22px;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;}
+.mh h3{font-size:16px;font-weight:600;}
+.mc{padding:20px 22px;}
+.mf{padding:14px 22px;border-top:1px solid var(--gray-200);display:flex;gap:8px;justify-content:flex-end;}
+.xbtn{background:none;border:none;font-size:18px;cursor:pointer;color:var(--gray-400);padding:4px;border-radius:4px;}
+.xbtn:hover{background:var(--gray-100);}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:13px;font-weight:500;color:var(--gray-600);margin-bottom:5px;}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;border:1px solid var(--gray-200);border-radius:7px;font-size:13px;outline:none;font-family:var(--font);}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent);}
+.fg textarea{resize:vertical;min-height:70px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* ===== SERVICE CHIPS ===== */
+.svc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.svc-chip{padding:10px 8px;border:2px solid var(--gray-200);border-radius:8px;cursor:pointer;text-align:center;transition:.15s;}
+.svc-chip:hover{border-color:var(--primary);background:#f0f4ff;}
+.svc-chip.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,white);}
+.svc-chip .ci{font-size:20px;display:block;margin-bottom:3px;}
+.svc-chip .cn{font-size:11px;font-weight:500;color:var(--gray-800);}
+.svc-chip .cd{font-size:10px;color:var(--gray-400);}
+
+/* ===== CALENDAR ===== */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-nav h3{font-size:15px;font-weight:600;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.cal-hdr{text-align:center;font-size:11px;font-weight:600;color:var(--gray-400);padding:6px 2px;}
+.cal-day{min-height:66px;padding:4px;border-radius:6px;cursor:pointer;border:1px solid transparent;transition:.15s;}
+.cal-day:hover{background:#f0f4ff;border-color:color-mix(in srgb,var(--primary) 30%,transparent);}
+.cal-day.today{background:#eff6ff;border-color:#93c5fd;}
+.cal-day.selected{background:color-mix(in srgb,var(--primary) 12%,white);border-color:var(--primary);}
+.cal-day.other .day-n{color:var(--gray-300);}
+.day-n{font-size:13px;font-weight:500;}
+.day-chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px;}
+.day-chip{background:color-mix(in srgb,var(--primary) 15%,white);color:var(--primary-dark);font-size:10px;padding:1px 4px;border-radius:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--gray-800);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;z-index:3000;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* ===== SETTINGS ===== */
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--gray-100);}
+.set-row:last-child{border-bottom:none;}
+.set-label h4{font-size:14px;font-weight:500;}
+.set-label p{font-size:12px;color:var(--gray-400);margin-top:2px;}
+.toggle{position:relative;width:44px;height:24px;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;inset:0;background:#cbd5e1;border-radius:12px;cursor:pointer;transition:.3s;}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.3s;}
+.toggle input:checked+.slider{background:var(--primary);}
+.toggle input:checked+.slider:before{transform:translateX(20px);}
+
+/* ===== EMPTY ===== */
+.empty{text-align:center;padding:44px 20px;color:var(--gray-400);}
+.empty .ei{font-size:38px;display:block;margin-bottom:10px;}
+
+/* ===== THEME GRID ===== */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.theme-card{border:2px solid var(--gray-200);border-radius:10px;padding:14px 12px;cursor:pointer;text-align:center;transition:.15s;position:relative;}
+.theme-card:hover{border-color:var(--gray-400);}
+.theme-card.active{border-color:var(--primary);}
+.theme-card.active::after{content:'✓';position:absolute;top:6px;right:8px;font-size:12px;font-weight:700;color:var(--primary);}
+.theme-preview{width:100%;height:36px;border-radius:6px;margin-bottom:8px;display:flex;overflow:hidden;}
+.tp-sidebar{width:30%;height:100%;}
+.tp-main{flex:1;height:100%;}
+.theme-name{font-size:12px;font-weight:600;color:var(--gray-800);}
+.theme-sub{font-size:11px;color:var(--gray-400);}
+
+/* ===== WIZARD ===== */
+.wizard-bg{position:fixed;inset:0;background:linear-gradient(135deg,#1e1b4b,#312e81,#1e40af);z-index:5000;display:flex;align-items:center;justify-content:center;}
+.wizard-box{background:#fff;border-radius:20px;width:100%;max-width:620px;max-height:92vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.3);animation:up .3s ease;}
+.wiz-header{padding:28px 30px 0;}
+.wiz-progress{display:flex;gap:6px;margin-bottom:20px;}
+.wiz-step-dot{flex:1;height:4px;border-radius:2px;background:var(--gray-200);transition:.3s;}
+.wiz-step-dot.done{background:var(--primary);}
+.wiz-header h2{font-size:22px;font-weight:700;color:var(--gray-800);}
+.wiz-header p{font-size:14px;color:var(--gray-400);margin-top:5px;}
+.wiz-body{padding:24px 30px;}
+.wiz-footer{padding:16px 30px 28px;display:flex;justify-content:space-between;align-items:center;}
+.biz-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.biz-card{border:2px solid var(--gray-200);border-radius:12px;padding:20px 16px;cursor:pointer;text-align:center;transition:.2s;}
+.biz-card:hover{border-color:var(--primary);background:#f8f7ff;}
+.biz-card.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,white);}
+.biz-icon{font-size:32px;display:block;margin-bottom:8px;}
+.biz-name{font-size:15px;font-weight:700;color:var(--gray-800);}
+.biz-desc{font-size:12px;color:var(--gray-400);margin-top:3px;}
+.color-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.color-card{border:2px solid var(--gray-200);border-radius:10px;overflow:hidden;cursor:pointer;transition:.2s;}
+.color-card:hover{border-color:var(--gray-400);transform:translateY(-1px);}
+.color-card.sel{border-color:var(--gray-800);}
+.color-swatch{height:48px;display:flex;}
+.color-swatch-sidebar{width:35%;height:100%;}
+.color-swatch-main{flex:1;height:100%;}
+.color-label{padding:8px 10px;font-size:12px;font-weight:600;text-align:center;color:var(--gray-800);}
+.wiz-svc-list{display:flex;flex-direction:column;gap:8px;}
+.wiz-svc-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--gray-200);border-radius:8px;}
+.wiz-svc-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);flex-shrink:0;}
+.wiz-svc-icon{font-size:18px;}
+.wiz-svc-info{flex:1;}
+.wiz-svc-info h4{font-size:14px;font-weight:500;}
+.wiz-svc-info p{font-size:11px;color:var(--gray-400);}
+.wiz-svc-dur{width:70px;padding:6px 8px;border:1px solid var(--gray-200);border-radius:6px;font-size:12px;text-align:center;}
+.done-tick{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--success),#34d399);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 20px;animation:pop .4s ease;}
+@keyframes pop{0%{transform:scale(.5);opacity:0}80%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+
+/* ===== QNUM POPUP ===== */
+.qnum-popup{background:#fff;border-radius:14px;padding:40px 30px;text-align:center;max-width:300px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.15);animation:up .2s ease;}
+.qnum-popup .qn{font-size:96px;font-weight:800;color:var(--primary);line-height:1.1;}
+.qnum-popup .qname{font-size:18px;font-weight:600;margin-top:6px;}
+.qnum-popup .qsvc{font-size:13px;color:var(--gray-400);margin-top:3px;}
+.qnum-popup .qwait{font-size:13px;color:var(--gray-400);margin-top:5px;}
+
+/* ===== MISC ===== */
+.divider{height:1px;background:var(--gray-200);margin:14px 0;}
+.appt-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--gray-100);}
+.appt-time{width:54px;text-align:center;flex-shrink:0;}
+.appt-time .t{font-size:14px;font-weight:700;color:var(--primary);}
+.appt-time .d{font-size:11px;color:var(--gray-400);}
+.appt-info{flex:1;min-width:0;}
+.appt-info h4{font-size:14px;font-weight:600;}
+.appt-info p{font-size:12px;color:var(--gray-400);margin-top:1px;}
+.sync-banner{display:flex;align-items:center;gap:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;display:none;}
+.sync-banner.show{display:flex;}
+.sync-banner.ok{background:#f0fdf4;border-color:#bbf7d0;}
+.sync-banner.err{background:#fef2f2;border-color:#fecaca;}
+.spin{animation:spin .8s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sheets-btn{background:#34a853;color:#fff;border:none;padding:8px 14px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:.15s;}
+.sheets-btn:hover{background:#2d9348;}
+.logo-circle{width:36px;height:36px;border-radius:9px;background:var(--primary);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;}
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr);}.two-col{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ===== SETUP WIZARD ===== -->
+<div id="wizard" class="wizard-bg">
+  <div class="wizard-box">
+    <div class="wiz-header">
+      <div class="wiz-progress">
+        <div class="wiz-step-dot done" id="wdot-1"></div>
+        <div class="wiz-step-dot" id="wdot-2"></div>
+        <div class="wiz-step-dot" id="wdot-3"></div>
+        <div class="wiz-step-dot" id="wdot-4"></div>
+        <div class="wiz-step-dot" id="wdot-5"></div>
+      </div>
+      <h2 id="wiz-title">ยินดีต้อนรับ! 👋</h2>
+      <p id="wiz-sub">ตั้งค่าระบบของคุณในไม่กี่นาที</p>
+    </div>
+
+    <!-- Step 1: Business Type -->
+    <div class="wiz-body" id="ws-1">
+      <div class="biz-grid">
+        <div class="biz-card sel" onclick="pickBiz('clinic',this)" id="biz-clinic">
+          <span class="biz-icon">🏥</span>
+          <div class="biz-name">คลินิก / โรงพยาบาล</div>
+          <div class="biz-desc">นัดหมาย ตรวจรักษา คิวผู้ป่วย</div>
+        </div>
+        <div class="biz-card" onclick="pickBiz('spa',this)" id="biz-spa">
+          <span class="biz-icon">💆</span>
+          <div class="biz-name">สปา / เสริมสวย</div>
+          <div class="biz-desc">นวด ทำผม เพ้นท์เล็บ Facial</div>
+        </div>
+        <div class="biz-card" onclick="pickBiz('shop',this)" id="biz-shop">
+          <span class="biz-icon">🛍️</span>
+          <div class="biz-name">ร้านค้า / บริการ</div>
+          <div class="biz-desc">CRM ลูกค้า คิวรับสินค้า</div>
+        </div>
+        <div class="biz-card" onclick="pickBiz('fitness',this)" id="biz-fitness">
+          <span class="biz-icon">💪</span>
+          <div class="biz-name">ฟิตเนส / สอนพิเศษ</div>
+          <div class="biz-desc">คลาสเรียน ตารางฝึก สมาชิก</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Business Info -->
+    <div class="wiz-body" id="ws-2" style="display:none">
+      <div class="fg"><label>ชื่อร้าน / คลินิก *</label><input id="biz-name-in" type="text" placeholder="เช่น คลินิกหมอสมชาย"></div>
+      <div class="row2">
+        <div class="fg"><label>เบอร์โทรศัพท์</label><input id="biz-phone" type="tel" placeholder="0xx-xxx-xxxx"></div>
+        <div class="fg"><label>Line / Facebook</label><input id="biz-social" type="text" placeholder="@yourpage"></div>
+      </div>
+      <div class="fg"><label>ที่อยู่ / ย่านที่ตั้ง</label><input id="biz-addr" type="text" placeholder="เช่น สุขุมวิท กรุงเทพ"></div>
+      <div class="fg"><label>ไอคอนโลโก้ (emoji)</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;" id="logo-picker">
+          <span class="logo-opt" onclick="pickLogo(this,'🏥')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">🏥</span>
+          <span class="logo-opt" onclick="pickLogo(this,'💆')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">💆</span>
+          <span class="logo-opt" onclick="pickLogo(this,'🛍️')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">🛍️</span>
+          <span class="logo-opt" onclick="pickLogo(this,'💪')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">💪</span>
+          <span class="logo-opt" onclick="pickLogo(this,'⭐')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">⭐</span>
+          <span class="logo-opt" onclick="pickLogo(this,'🌟')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">🌟</span>
+          <span class="logo-opt" onclick="pickLogo(this,'🌿')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">🌿</span>
+          <span class="logo-opt" onclick="pickLogo(this,'💎')" style="font-size:28px;cursor:pointer;padding:6px;border-radius:6px;border:2px solid var(--gray-200);">💎</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Theme -->
+    <div class="wiz-body" id="ws-3" style="display:none">
+      <div class="color-grid" id="theme-picker-wiz"></div>
+    </div>
+
+    <!-- Step 4: Services -->
+    <div class="wiz-body" id="ws-4" style="display:none">
+      <p style="font-size:13px;color:var(--gray-400);margin-bottom:14px;">เลือกบริการที่ต้องการ (แก้ไขเพิ่มเติมได้ภายหลัง)</p>
+      <div class="wiz-svc-list" id="wiz-svc-list"></div>
+    </div>
+
+    <!-- Step 5: Done -->
+    <div class="wiz-body" id="ws-5" style="display:none;text-align:center;">
+      <div class="done-tick">✓</div>
+      <h3 style="font-size:20px;font-weight:700;margin-bottom:8px;">พร้อมใช้งานแล้ว!</h3>
+      <p style="color:var(--gray-400);font-size:14px;margin-bottom:20px;" id="done-msg"></p>
+      <div style="background:var(--gray-100);border-radius:10px;padding:16px;text-align:left;font-size:13px;line-height:2;">
+        <strong>สิ่งที่ตั้งค่าไว้:</strong><br>
+        <span id="done-summary"></span>
+      </div>
+    </div>
+
+    <div class="wiz-footer">
+      <button class="btn btn-secondary" id="wiz-back" onclick="wizBack()" style="visibility:hidden">← ย้อนกลับ</button>
+      <div style="font-size:12px;color:var(--gray-400);" id="wiz-step-label">ขั้นตอน 1 / 5</div>
+      <button class="btn btn-primary btn-lg" id="wiz-next" onclick="wizNext()">ถัดไป →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<aside class="sidebar">
+  <div class="logo" onclick="go('settings')">
+    <div class="logo-icon" id="sb-logo">🏥</div>
+    <div class="logo-text">
+      <h2 id="sb-name">Queue Pro</h2>
+      <p id="sb-tagline">ระบบนัดหมาย & คิว</p>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="go('dashboard')"><span class="nav-icon">📊</span><span>ภาพรวมวันนี้</span></div>
+    <div class="nav-item" onclick="go('queue')"><span class="nav-icon">🔢</span><span>คิววันนี้</span><span class="nav-badge" id="waiting-badge" style="display:none">0</span></div>
+    <div class="nav-item" onclick="go('appointments')"><span class="nav-icon">📅</span><span>นัดหมาย</span></div>
+    <div class="nav-item" onclick="go('calendar')"><span class="nav-icon">🗓️</span><span>ปฏิทิน</span></div>
+    <div class="nav-item" onclick="go('history')"><span class="nav-icon">📋</span><span>ประวัติ</span></div>
+    <div class="nav-item" onclick="go('settings')"><span class="nav-icon">⚙️</span><span>ตั้งค่า</span></div>
+  </nav>
+  <div class="sidebar-footer">
+    <button onclick="openWizard()">✨ Setup Wizard</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <h1 id="page-title">ภาพรวมวันนี้</h1>
+    <div class="topbar-right">
+      <span class="date-chip" id="today-chip"></span>
+      <button class="sheets-btn" id="sync-btn" onclick="syncSheets()">🔄 Sync Sheets</button>
+      <button class="btn btn-primary" onclick="openWalkin()">+ Walk-in</button>
+      <button class="btn btn-secondary" onclick="openAppt()">📅 นัดหมาย</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="sync-banner" id="sync-banner"><span id="sync-spin"></span><span id="sync-msg"></span></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon si-blue">🔢</div><div class="stat-info"><h3 id="d-total">0</h3><p>คิวทั้งหมดวันนี้</p></div></div>
+        <div class="stat-card"><div class="stat-icon si-yellow">⏳</div><div class="stat-info"><h3 id="d-wait">0</h3><p>กำลังรออยู่</p></div></div>
+        <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-info"><h3 id="d-done">0</h3><p>ให้บริการแล้ว</p></div></div>
+        <div class="stat-card"><div class="stat-icon si-purple">📅</div><div class="stat-info"><h3 id="d-appt">0</h3><p>นัดหมายวันนี้</p></div></div>
+      </div>
+      <div class="two-col">
+        <div>
+          <div class="q-hero">
+            <div class="q-hero-left">
+              <h4>กำลังให้บริการ</h4>
+              <div class="q-hero-num" id="hero-num">—</div>
+              <div class="q-hero-name" id="hero-name">ไม่มีคิวกำลังให้บริการ</div>
+              <div class="q-hero-svc" id="hero-svc"></div>
+            </div>
+            <div>
+              <div class="q-hero-actions">
+                <button class="btn-call" onclick="callNext()">📣 เรียกคิวถัดไป</button>
+                <button class="btn-done" onclick="markDone()">✓ เสร็จสิ้น</button>
+              </div>
+              <div class="q-wait-count">รอทั้งหมด <strong id="q-wait-n">0</strong> คน</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">คิวรอทั้งหมด</div>
+            <div class="q-list" id="dash-qlist"></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-title">นัดหมายวันนี้</div>
+            <div id="dash-appts"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">สถิติบริการวันนี้</div>
+            <div style="position:relative;height:170px;"><canvas id="svc-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUEUE -->
+    <div class="page" id="page-queue">
+      <div class="toolbar">
+        <div class="sbox"><span class="sicon">🔍</span><input type="text" placeholder="ค้นหาชื่อ/หมายเลข..." id="q-s" oninput="renderQueue()"></div>
+        <select id="q-f" onchange="renderQueue()"><option value="">ทุกสถานะ</option><option value="waiting">รอ</option><option value="serving">กำลังบริการ</option><option value="done">เสร็จ</option><option value="skipped">ข้าม</option></select>
+        <button class="btn btn-primary" onclick="openWalkin()">+ Walk-in</button>
+        <button class="btn btn-secondary" onclick="resetQueue()">🔄 รีเซ็ต</button>
+      </div>
+      <div class="card"><div class="q-list" id="qpage-list"></div></div>
+    </div>
+
+    <!-- APPOINTMENTS -->
+    <div class="page" id="page-appointments">
+      <div class="toolbar">
+        <div class="sbox"><span class="sicon">🔍</span><input type="text" placeholder="ค้นหาชื่อ/เบอร์..." id="a-s" oninput="renderAppts()"></div>
+        <input type="date" id="a-df" onchange="renderAppts()">
+        <select id="a-sf" onchange="renderAppts()"><option value="">ทุกสถานะ</option><option value="scheduled">นัดหมาย</option><option value="confirmed">ยืนยัน</option><option value="cancelled">ยกเลิก</option></select>
+        <button class="btn btn-primary" onclick="openAppt()">+ นัดหมายใหม่</button>
+      </div>
+      <div class="card"><div id="appt-list"></div></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="page" id="page-calendar">
+      <div class="two-col">
+        <div class="card">
+          <div class="cal-nav"><button class="icon-btn" onclick="calMove(-1)">◀</button><h3 id="cal-title"></h3><button class="icon-btn" onclick="calMove(1)">▶</button></div>
+          <div class="cal-grid" id="cal-hdr-row"></div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-title" id="cal-day-title">เลือกวันดูนัดหมาย</div>
+          <div id="cal-day-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="toolbar">
+        <input type="date" id="h-from"><span style="color:var(--gray-400);font-size:13px;">—</span><input type="date" id="h-to">
+        <button class="btn btn-primary" onclick="renderHistory()">ค้นหา</button>
+        <button class="btn btn-secondary" onclick="clearHist()">ล้าง</button>
+      </div>
+      <div class="card"><div class="tbl-wrap"><table><thead><tr><th>คิว</th><th>ชื่อ</th><th>บริการ</th><th>วันที่</th><th>เวลาเรียก</th><th>สถานะ</th></tr></thead><tbody id="hist-tbody"></tbody></table></div></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+
+        <!-- Business Profile -->
+        <div class="card">
+          <div class="card-title">🏢 โปรไฟล์ธุรกิจ</div>
+          <div class="fg"><label>ชื่อร้าน</label><input id="s-name" type="text" oninput="saveBiz()"></div>
+          <div class="fg"><label>ไอคอน</label><input id="s-logo" type="text" maxlength="2" style="width:80px;" oninput="saveBiz()"></div>
+          <div class="fg"><label>เบอร์โทร</label><input id="s-phone" type="tel" oninput="saveBiz()"></div>
+          <div class="fg"><label>Line / Facebook</label><input id="s-social" type="text" oninput="saveBiz()"></div>
+          <div class="fg"><label>ที่อยู่</label><input id="s-addr" type="text" oninput="saveBiz()"></div>
+        </div>
+
+        <!-- Theme -->
+        <div class="card">
+          <div class="card-title">🎨 ธีมสี</div>
+          <div class="theme-grid" id="theme-grid-set"></div>
+        </div>
+
+        <!-- Services -->
+        <div class="card">
+          <div class="card-title">🛠️ บริการ</div>
+          <div id="svc-settings-list"></div>
+          <button class="btn btn-primary" style="margin-top:12px" onclick="openAddSvc()">+ เพิ่มบริการ</button>
+        </div>
+
+        <!-- General + Sheets + Export -->
+        <div class="card">
+          <div class="card-title">⚙️ ทั่วไป</div>
+          <div class="set-row">
+            <div class="set-label"><h4>Google Sheets URL</h4><p>Apps Script Web App URL</p></div>
+          </div>
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;gap:8px;margin-bottom:6px;">
+              <input id="sheets-url" type="text" placeholder="https://script.google.com/…" style="flex:1;padding:8px 11px;border:1px solid var(--gray-200);border-radius:6px;font-size:12px;" oninput="saveUrl()">
+              <button class="sheets-btn" onclick="syncSheets()">Test</button>
+            </div>
+            <div id="url-status" style="font-size:11px;color:var(--gray-400);"></div>
+          </div>
+          <div class="divider"></div>
+          <div class="set-row">
+            <div class="set-label"><h4>Export ข้อมูล</h4><p>บันทึกข้อมูลทั้งหมดเป็น .json</p></div>
+            <button class="btn btn-secondary btn-sm" onclick="exportData()">📥 Export</button>
+          </div>
+          <div class="set-row">
+            <div class="set-label"><h4>Import ข้อมูล</h4><p>นำเข้าจากไฟล์ .json</p></div>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">📤 Import<input type="file" accept=".json" onchange="importData(event)" style="display:none"></label>
+          </div>
+          <div class="set-row">
+            <div class="set-label"><h4>ล้างข้อมูล</h4><p>คิว + นัดหมาย</p></div>
+            <button class="btn btn-danger btn-sm" onclick="clearAll()">🗑️ ล้าง</button>
+          </div>
+          <div class="set-row">
+            <div class="set-label"><h4>Setup Wizard</h4><p>ตั้งค่าใหม่ตั้งแต่ต้น</p></div>
+            <button class="btn btn-outline btn-sm" onclick="openWizard()">✨ เปิด</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- Walk-in Modal -->
+<div class="overlay" id="walkin-ov">
+  <div class="modal">
+    <div class="mh"><h3>เพิ่มคิว Walk-in</h3><button class="xbtn" onclick="closeM('walkin-ov')">✕</button></div>
+    <div class="mc">
+      <div class="row2"><div class="fg"><label>ชื่อ *</label><input id="wk-name" type="text" placeholder="ชื่อลูกค้า"></div><div class="fg"><label>เบอร์โทร</label><input id="wk-phone" type="tel" placeholder="0xx-xxx-xxxx"></div></div>
+      <div class="fg"><label>บริการ *</label><div class="svc-grid" id="wk-svcs"></div></div>
+      <div class="fg"><label>หมายเหตุ</label><textarea id="wk-notes" placeholder="บันทึก..."></textarea></div>
+    </div>
+    <div class="mf"><button class="btn btn-secondary" onclick="closeM('walkin-ov')">ยกเลิก</button><button class="btn btn-primary" onclick="saveWalkin()">รับคิว</button></div>
+  </div>
+</div>
+
+<!-- Appointment Modal -->
+<div class="overlay" id="appt-ov">
+  <div class="modal">
+    <div class="mh"><h3 id="appt-title">นัดหมายใหม่</h3><button class="xbtn" onclick="closeM('appt-ov')">✕</button></div>
+    <div class="mc">
+      <input type="hidden" id="appt-id">
+      <div class="row2"><div class="fg"><label>ชื่อ *</label><input id="ap-name" type="text" placeholder="ชื่อลูกค้า"></div><div class="fg"><label>เบอร์โทร</label><input id="ap-phone" type="tel"></div></div>
+      <div class="row2"><div class="fg"><label>วันที่ *</label><input id="ap-date" type="date"></div><div class="fg"><label>เวลา *</label><input id="ap-time" type="time"></div></div>
+      <div class="fg"><label>บริการ</label><div class="svc-grid" id="ap-svcs"></div></div>
+      <div class="row2">
+        <div class="fg"><label>สถานะ</label><select id="ap-status"><option value="scheduled">นัดหมาย</option><option value="confirmed">ยืนยัน</option><option value="cancelled">ยกเลิก</option></select></div>
+        <div class="fg"><label>หมายเหตุ</label><input id="ap-notes" type="text" placeholder="บันทึก..."></div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn btn-secondary" onclick="closeM('appt-ov')">ยกเลิก</button><button class="btn btn-primary" onclick="saveAppt()">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- Service Modal -->
+<div class="overlay" id="svc-ov">
+  <div class="modal" style="max-width:380px;">
+    <div class="mh"><h3>บริการ</h3><button class="xbtn" onclick="closeM('svc-ov')">✕</button></div>
+    <div class="mc">
+      <input type="hidden" id="sv-id">
+      <div class="fg"><label>ชื่อบริการ *</label><input id="sv-name" type="text"></div>
+      <div class="row2"><div class="fg"><label>ไอคอน</label><input id="sv-icon" type="text" maxlength="2" placeholder="🩺"></div><div class="fg"><label>เวลา (นาที)</label><input id="sv-dur" type="number" min="1" placeholder="30"></div></div>
+    </div>
+    <div class="mf"><button class="btn btn-secondary" onclick="closeM('svc-ov')">ยกเลิก</button><button class="btn btn-primary" onclick="saveSvc()">บันทึก</button></div>
+  </div>
+</div>
+
+<!-- Queue Number Popup -->
+<div class="overlay" id="qnum-ov">
+  <div class="qnum-popup">
+    <div style="font-size:13px;color:var(--gray-400);margin-bottom:6px;">หมายเลขคิวของคุณ</div>
+    <div class="qn" id="qn-num"></div>
+    <div class="qname" id="qn-name"></div>
+    <div class="qsvc" id="qn-svc"></div>
+    <div class="qwait" id="qn-wait"></div>
+    <button class="btn btn-primary btn-lg" style="margin-top:20px;width:100%" onclick="closeM('qnum-ov')">รับทราบ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ======================== THEMES ========================
+const THEMES = {
+  clinic  :{name:'คลินิก',      sub:'Medical Blue',   primary:'#2563eb',dark:'#1d4ed8',sidebar:'#1e3a5f',sec:'#0ea5e9',bg:'#eff6ff'},
+  spa     :{name:'สปา / บิวตี้', sub:'Rose & Pink',    primary:'#db2777',dark:'#be185d',sidebar:'#4a1942',sec:'#f472b6',bg:'#fdf2f8'},
+  shop    :{name:'ร้านค้า',      sub:'Amber & Orange', primary:'#d97706',dark:'#b45309',sidebar:'#431407',sec:'#fb923c',bg:'#fffbeb'},
+  fitness :{name:'ฟิตเนส',      sub:'Emerald Green',  primary:'#16a34a',dark:'#15803d',sidebar:'#14532d',sec:'#34d399',bg:'#f0fdf4'},
+  purple  :{name:'Royal',        sub:'Deep Purple',    primary:'#7c3aed',dark:'#6d28d9',sidebar:'#2e1065',sec:'#a78bfa',bg:'#faf5ff'},
+  ocean   :{name:'Ocean',        sub:'Cyan & Teal',    primary:'#0891b2',dark:'#0e7490',sidebar:'#0c4a6e',sec:'#22d3ee',bg:'#ecfeff'},
+};
+
+const BIZ_PRESETS = {
+  clinic :{icon:'🏥', svcs:[{name:'ตรวจทั่วไป',icon:'🩺',dur:20},{name:'พบแพทย์เฉพาะทาง',icon:'👨‍⚕️',dur:30},{name:'ฉีดวัคซีน',icon:'💉',dur:15},{name:'เจาะเลือด',icon:'🔬',dur:10},{name:'ทำแผล',icon:'🩹',dur:15}]},
+  spa    :{icon:'💆', svcs:[{name:'นวดแผนไทย',icon:'💆',dur:60},{name:'สปาหน้า',icon:'✨',dur:45},{name:'เพ้นท์เล็บ',icon:'💅',dur:45},{name:'ทำผม',icon:'💇',dur:60},{name:'นวดน้ำมัน',icon:'🌿',dur:90}]},
+  shop   :{icon:'🛍️',svcs:[{name:'ปรึกษาสินค้า',icon:'💬',dur:15},{name:'สั่งซื้อ',icon:'🛒',dur:10},{name:'รับสินค้า',icon:'📦',dur:10},{name:'บริการหลังขาย',icon:'🔧',dur:20},{name:'คืน/เปลี่ยน',icon:'🔄',dur:15}]},
+  fitness:{icon:'💪', svcs:[{name:'Personal Training',icon:'💪',dur:60},{name:'Yoga Class',icon:'🧘',dur:60},{name:'Zumba',icon:'💃',dur:60},{name:'คลาสกลุ่ม',icon:'👥',dur:45},{name:'ปรึกษาโภชนาการ',icon:'🥗',dur:30}]},
+};
+
+// ======================== DATA ========================
+let cfg     = JSON.parse(localStorage.getItem('qp_cfg')   || 'null');
+let services= JSON.parse(localStorage.getItem('qp_svcs')  || 'null');
+let queues  = JSON.parse(localStorage.getItem('qp_q')     || '[]');
+let appts   = JSON.parse(localStorage.getItem('qp_a')     || '[]');
+
+function persist(){
+  localStorage.setItem('qp_cfg',JSON.stringify(cfg));
+  localStorage.setItem('qp_svcs',JSON.stringify(services));
+  localStorage.setItem('qp_q',JSON.stringify(queues));
+  localStorage.setItem('qp_a',JSON.stringify(appts));
+}
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2); }
+function today(){ return new Date().toISOString().split('T')[0]; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function getSvc(id){ return services.find(s=>s.id===id)||{name:'ไม่ระบุ',icon:'📋',dur:0}; }
+function toast(m){ const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),3000); }
+function closeM(id){ document.getElementById(id).classList.remove('open'); }
+
+// ======================== THEME ========================
+function applyTheme(key){
+  const t = THEMES[key]||THEMES.clinic;
+  const r = document.documentElement.style;
+  r.setProperty('--primary',t.primary);
+  r.setProperty('--primary-dark',t.dark);
+  r.setProperty('--sidebar',t.sidebar);
+  r.setProperty('--secondary',t.sec);
+  r.setProperty('--bg',t.bg);
+  if(cfg) cfg.theme=key;
+}
+
+function renderThemeGrids(){
+  ['theme-picker-wiz','theme-grid-set'].forEach(cid=>{
+    const el=document.getElementById(cid); if(!el)return;
+    el.innerHTML=Object.entries(THEMES).map(([k,t])=>`
+      <div class="color-card ${cfg&&cfg.theme===k?'sel':''}" onclick="pickTheme('${k}',this,'${cid}')">
+        <div class="color-swatch">
+          <div class="color-swatch-sidebar" style="background:${t.sidebar}"></div>
+          <div class="color-swatch-main" style="background:${t.primary}"></div>
+        </div>
+        <div class="color-label">${t.name}<br><span style="font-weight:400;color:var(--gray-400)">${t.sub}</span></div>
+      </div>`).join('');
+  });
+}
+
+function pickTheme(key,el,grid){
+  document.querySelectorAll('#'+grid+' .color-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  applyTheme(key);
+  renderThemeGrids();
+  persist();
+}
+
+// ======================== WIZARD ========================
+let wizStep=1, wizBiz='clinic', wizLogo='🏥', wizTheme='clinic';
+let wizSelSvcs={};
+
+function openWizard(){
+  wizStep=1; wizBiz='clinic'; wizLogo='🏥'; wizTheme=cfg?.theme||'clinic';
+  for(let i=1;i<=5;i++){
+    document.getElementById('ws-'+i).style.display=i===1?'block':'none';
+    document.getElementById('wdot-'+i).classList.toggle('done',i===1);
+  }
+  document.getElementById('wiz-back').style.visibility='hidden';
+  document.getElementById('wiz-next').textContent='ถัดไป →';
+  document.getElementById('wiz-step-label').textContent='ขั้นตอน 1 / 5';
+  document.getElementById('wiz-title').textContent='ยินดีต้อนรับ! 👋';
+  document.getElementById('wiz-sub').textContent='เลือกประเภทธุรกิจของคุณ';
+  renderThemeGrids();
+  document.getElementById('wizard').style.display='flex';
+}
+
+function pickBiz(k,el){
+  wizBiz=k;
+  document.querySelectorAll('.biz-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  // auto-select logo
+  wizLogo=BIZ_PRESETS[k]?.icon||'🏥';
+  wizTheme=k;
+  applyTheme(k);
+}
+
+function pickLogo(el,v){
+  wizLogo=v;
+  document.querySelectorAll('.logo-opt').forEach(e=>e.style.borderColor='var(--gray-200)');
+  el.style.borderColor='var(--primary)';
+}
+
+function wizNext(){
+  if(wizStep===1){
+    // load preset logo into step 2
+    document.querySelectorAll('.logo-opt').forEach(e=>{
+      e.style.borderColor=e.textContent===wizLogo?'var(--primary)':'var(--gray-200)';
+    });
+  }
+  if(wizStep===2){
+    const name=document.getElementById('biz-name-in').value.trim();
+    if(!name){toast('กรุณากรอกชื่อร้าน');return;}
+    wizTheme=cfg?.theme||wizBiz;
+    renderThemeGrids();
+  }
+  if(wizStep===3){
+    // build services checklist
+    const preset=BIZ_PRESETS[wizBiz]||BIZ_PRESETS.clinic;
+    wizSelSvcs={};
+    preset.svcs.forEach((s,i)=>{wizSelSvcs[i]=s;});
+    document.getElementById('wiz-svc-list').innerHTML=preset.svcs.map((s,i)=>`
+      <div class="wiz-svc-item">
+        <input type="checkbox" id="ws${i}" checked onchange="toggleWizSvc(${i})">
+        <span class="wiz-svc-icon">${s.icon}</span>
+        <div class="wiz-svc-info"><h4>${s.name}</h4><p>${s.dur} นาที</p></div>
+        <input class="wiz-svc-dur" type="number" value="${s.dur}" min="1"
+          onchange="wizSelSvcs[${i}]={...wizSelSvcs[${i}],dur:+this.value}" id="wsd${i}">
+      </div>`).join('');
+  }
+  if(wizStep===4){
+    // build done summary
+    const name=document.getElementById('biz-name-in').value.trim();
+    const selCount=Object.keys(wizSelSvcs).length;
+    document.getElementById('done-msg').textContent=`${name} พร้อมรับลูกค้าแล้ว!`;
+    document.getElementById('done-summary').innerHTML=
+      `✅ ประเภท: ${document.querySelector('.biz-card.sel .biz-name')?.textContent}<br>`+
+      `✅ ชื่อร้าน: ${name}<br>`+
+      `✅ ธีมสี: ${THEMES[cfg?.theme||wizTheme]?.name}<br>`+
+      `✅ บริการ: ${selCount} รายการ`;
+  }
+  if(wizStep===5){
+    // SAVE
+    const preset=BIZ_PRESETS[wizBiz]||BIZ_PRESETS.clinic;
+    const name=document.getElementById('biz-name-in').value.trim()||'ร้านของฉัน';
+    cfg={
+      name,logo:wizLogo,phone:document.getElementById('biz-phone').value,
+      social:document.getElementById('biz-social').value,
+      addr:document.getElementById('biz-addr').value,
+      bizType:wizBiz,theme:cfg?.theme||wizTheme
+    };
+    applyTheme(cfg.theme);
+    services=Object.values(wizSelSvcs).map(s=>({id:uid(),...s}));
+    if(!services.length) services=preset.svcs.map(s=>({id:uid(),...s}));
+    persist();
+    applyBranding();
+    document.getElementById('wizard').style.display='none';
+    toast('✓ ตั้งค่าเสร็จแล้ว!');
+    renderDashboard();
+    return;
+  }
+  wizStep++;
+  showWizStep(wizStep);
+}
+
+function wizBack(){
+  if(wizStep<=1) return;
+  wizStep--;
+  showWizStep(wizStep);
+}
+
+function showWizStep(s){
+  for(let i=1;i<=5;i++){
+    document.getElementById('ws-'+i).style.display=i===s?'block':'none';
+    document.getElementById('wdot-'+i).classList.toggle('done',i<=s);
+  }
+  document.getElementById('wiz-back').style.visibility=s>1?'visible':'hidden';
+  document.getElementById('wiz-next').textContent=s===4?'เสร็จสิ้น ✓':s===5?'เริ่มใช้งาน →':'ถัดไป →';
+  document.getElementById('wiz-step-label').textContent=`ขั้นตอน ${s} / 5`;
+  const titles=['','เลือกประเภทธุรกิจ','ข้อมูลธุรกิจ','เลือกธีมสี','บริการที่ให้','พร้อมใช้งาน!'];
+  document.getElementById('wiz-title').textContent=titles[s];
+  document.getElementById('wiz-sub').textContent=['','','กรอกข้อมูลร้านของคุณ','เลือกสีที่ชอบ','เลือก/แก้ไขบริการ',''][s]||'';
+  if(s===3) renderThemeGrids();
+}
+
+function toggleWizSvc(i){
+  const cb=document.getElementById('ws'+i);
+  const preset=BIZ_PRESETS[wizBiz]?.svcs||[];
+  if(cb.checked) wizSelSvcs[i]=preset[i];
+  else delete wizSelSvcs[i];
+}
+
+// ======================== BRANDING ========================
+function applyBranding(){
+  if(!cfg) return;
+  document.getElementById('sb-name').textContent=cfg.name||'Queue Pro';
+  document.getElementById('sb-logo').textContent=cfg.logo||'⭐';
+  document.getElementById('sb-tagline').textContent=cfg.addr||'ระบบนัดหมาย & คิว';
+  document.title=cfg.name||'Queue Pro';
+  // settings fields
+  ['s-name','s-phone','s-social','s-addr'].forEach(id=>{
+    const m={'s-name':'name','s-phone':'phone','s-social':'social','s-addr':'addr'};
+    const el=document.getElementById(id);
+    if(el) el.value=cfg[m[id]]||'';
+  });
+  const sl=document.getElementById('s-logo');
+  if(sl) sl.value=cfg.logo||'';
+}
+
+function saveBiz(){
+  if(!cfg) cfg={};
+  cfg.name   =document.getElementById('s-name').value;
+  cfg.logo   =document.getElementById('s-logo').value||'⭐';
+  cfg.phone  =document.getElementById('s-phone').value;
+  cfg.social =document.getElementById('s-social').value;
+  cfg.addr   =document.getElementById('s-addr').value;
+  persist(); applyBranding();
+}
+
+// ======================== NAV ========================
+const PAGES=['dashboard','queue','appointments','calendar','history','settings'];
+const PTITLES={dashboard:'ภาพรวมวันนี้',queue:'คิววันนี้',appointments:'การนัดหมาย',calendar:'ปฏิทิน',history:'ประวัติ',settings:'ตั้งค่า'};
+let svcChart2;
+
+function go(name){
+  PAGES.forEach((p,i)=>{
+    document.getElementById('page-'+p).classList.toggle('active',p===name);
+    document.querySelectorAll('.nav-item')[i].classList.toggle('active',p===name);
+  });
+  document.getElementById('page-title').textContent=PTITLES[name];
+  if(name==='dashboard')    renderDashboard();
+  if(name==='queue')        renderQueue();
+  if(name==='appointments') renderAppts();
+  if(name==='calendar')     renderCal();
+  if(name==='history')      renderHistory();
+  if(name==='settings')     { renderThemeGrids(); renderSvcSettings(); applyBranding(); }
+}
+
+// ======================== DASHBOARD ========================
+function renderDashboard(){
+  const td=today();
+  const tq=queues.filter(q=>q.date===td);
+  const waiting=tq.filter(q=>q.status==='waiting');
+  const serving=tq.find(q=>q.status==='serving');
+  document.getElementById('d-total').textContent=tq.length;
+  document.getElementById('d-wait').textContent=waiting.length;
+  document.getElementById('d-done').textContent=tq.filter(q=>q.status==='done').length;
+  document.getElementById('d-appt').textContent=appts.filter(a=>a.date===td).length;
+  document.getElementById('q-wait-n').textContent=waiting.length;
+  // update badge
+  const badge=document.getElementById('waiting-badge');
+  badge.textContent=waiting.length;
+  badge.style.display=waiting.length?'block':'none';
+  // serving
+  if(serving){
+    const s=getSvc(serving.serviceId);
+    document.getElementById('hero-num').textContent=pad(serving.qNum);
+    document.getElementById('hero-name').textContent=serving.name;
+    document.getElementById('hero-svc').textContent=s.icon+' '+s.name;
+  } else {
+    document.getElementById('hero-num').textContent='—';
+    document.getElementById('hero-name').textContent='ไม่มีคิวกำลังให้บริการ';
+    document.getElementById('hero-svc').textContent='';
+  }
+  // queue list
+  const ql=document.getElementById('dash-qlist');
+  ql.innerHTML=waiting.length===0?'<div class="empty"><span class="ei">🎉</span><p>ไม่มีคิวรออยู่</p></div>'
+    :waiting.sort((a,b)=>a.qNum-b.qNum).map(q=>qItemHTML(q)).join('');
+  // today appts
+  const ta=appts.filter(a=>a.date===td).sort((a,b)=>a.time.localeCompare(b.time));
+  const ae=document.getElementById('dash-appts');
+  ae.innerHTML=ta.length===0?'<div class="empty" style="padding:20px"><p>ไม่มีนัดวันนี้</p></div>'
+    :ta.map(a=>{const s=getSvc(a.serviceId);return`<div class="appt-row">
+      <div class="appt-time"><div class="t">${a.time}</div></div>
+      <div class="appt-info"><h4>${esc(a.name)}</h4><p>${s.icon} ${s.name}</p></div>
+      <span class="badge b-${a.status}">${stlb(a.status)}</span>
+    </div>`}).join('');
+  // chart
+  const counts={};
+  tq.forEach(q=>{counts[q.serviceId]=(counts[q.serviceId]||0)+1;});
+  if(svcChart2) svcChart2.destroy();
+  svcChart2=new Chart(document.getElementById('svc-chart'),{
+    type:'bar',
+    data:{labels:services.map(s=>s.icon+' '+s.name),datasets:[{data:services.map(s=>counts[s.id]||0),backgroundColor:colorMix(services.length),borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+}
+
+function colorMix(n){
+  const base=['#c7d2fe','#a5f3fc','#bbf7d0','#fde68a','#fca5a5','#e9d5ff'];
+  return Array.from({length:n},(_,i)=>base[i%base.length]);
+}
+
+// ======================== QUEUE ========================
+function qItemHTML(q){
+  const s=getSvc(q.serviceId);
+  const stMap={waiting:'b-waiting',serving:'b-serving',done:'b-done',skipped:'b-skipped'};
+  const stTh={waiting:'รอ',serving:'กำลังบริการ',done:'เสร็จ',skipped:'ข้าม'};
+  return`<div class="q-item">
+    <div class="q-num-box qn-${q.status}">${pad(q.qNum)}</div>
+    <div class="q-info">
+      <h4>${esc(q.name)} ${q.type==='walkin'?'<span class="badge b-walkin">Walk-in</span>':''} ${q.source==='google_sheets'?'<span class="badge b-sheets">Sheets</span>':''}</h4>
+      <p>${s.icon} ${s.name}${q.phone?' · '+q.phone:''}</p>
+    </div>
+    <span class="badge ${stMap[q.status]}">${stTh[q.status]}</span>
+    <div class="q-actions">
+      ${q.status==='waiting'?`<button class="btn btn-success btn-sm" onclick="serveQ('${q.id}')">เรียก</button><button class="btn btn-secondary btn-sm" onclick="skipQ('${q.id}')">ข้าม</button>`:''}
+      ${q.status==='serving'?`<button class="btn btn-primary btn-sm" onclick="markDone()">เสร็จ</button>`:''}
+      <button class="btn btn-danger btn-sm" onclick="delQ('${q.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+function callNext(){
+  const td=today();
+  if(queues.find(q=>q.date===td&&q.status==='serving')){toast('มีคิวกำลังบริการอยู่ กรุณากด "เสร็จสิ้น" ก่อน');return;}
+  const next=queues.filter(q=>q.date===td&&q.status==='waiting').sort((a,b)=>a.qNum-b.qNum)[0];
+  if(!next){toast('ไม่มีคิวรออยู่');return;}
+  serveQ(next.id);
+}
+
+function serveQ(id){
+  const td=today();
+  queues.forEach(q=>{if(q.date===td&&q.status==='serving')q.status='done';});
+  const q=queues.find(x=>x.id===id);
+  if(q){q.status='serving';q.calledAt=new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'});}
+  persist();renderDashboard();renderQueue();
+}
+
+function markDone(){
+  const td=today();
+  const s=queues.find(q=>q.date===td&&q.status==='serving');
+  if(!s){toast('ไม่มีคิวกำลังบริการ');return;}
+  s.status='done';s.doneAt=new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'});
+  persist();renderDashboard();renderQueue();toast('เสร็จสิ้น ✓');
+}
+
+function skipQ(id){const q=queues.find(x=>x.id===id);if(q)q.status='skipped';persist();renderDashboard();renderQueue();}
+function delQ(id){queues=queues.filter(q=>q.id!==id);persist();renderDashboard();renderQueue();}
+
+function renderQueue(){
+  const s=(document.getElementById('q-s').value||'').toLowerCase();
+  const f=document.getElementById('q-f').value;
+  const td=today();
+  const list=queues.filter(q=>q.date===td&&(!s||q.name.toLowerCase().includes(s)||String(q.qNum).includes(s))&&(!f||q.status===f)).sort((a,b)=>a.qNum-b.qNum);
+  document.getElementById('qpage-list').innerHTML=list.length===0?'<div class="empty"><span class="ei">🔢</span><p>ไม่มีคิว</p></div>':list.map(q=>qItemHTML(q)).join('');
+}
+
+function resetQueue(){
+  if(!confirm('รีเซ็ตคิววันนี้?'))return;
+  const td=today();queues=queues.filter(q=>q.date!==td);persist();renderDashboard();renderQueue();toast('รีเซ็ตคิวแล้ว');
+}
+
+function nextQNum(){const td=today();const tq=queues.filter(q=>q.date===td);return tq.length?Math.max(...tq.map(q=>q.qNum))+1:1;}
+function pad(n){return String(n).padStart(3,'0');}
+
+// ======================== WALK-IN ========================
+let selWkSvc='';
+function openWalkin(){
+  selWkSvc=services[0]?.id||'';
+  document.getElementById('wk-name').value='';document.getElementById('wk-phone').value='';document.getElementById('wk-notes').value='';
+  buildSvcPicker('wk-svcs',selWkSvc,'wk');
+  document.getElementById('walkin-ov').classList.add('open');
+}
+
+function saveWalkin(){
+  const name=document.getElementById('wk-name').value.trim();
+  if(!name){toast('กรุณากรอกชื่อ');return;}
+  if(!selWkSvc){toast('กรุณาเลือกบริการ');return;}
+  const qNum=nextQNum();
+  const waiting=queues.filter(q=>q.date===today()&&q.status==='waiting').length;
+  queues.push({id:uid(),qNum,name,phone:document.getElementById('wk-phone').value.trim(),serviceId:selWkSvc,type:'walkin',status:'waiting',date:today(),notes:document.getElementById('wk-notes').value.trim(),createdAt:new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'})});
+  persist();closeM('walkin-ov');
+  const s=getSvc(selWkSvc);
+  document.getElementById('qn-num').textContent=pad(qNum);
+  document.getElementById('qn-name').textContent=name;
+  document.getElementById('qn-svc').textContent=s.icon+' '+s.name;
+  document.getElementById('qn-wait').textContent='มีคิวรออยู่ก่อน '+waiting+' คน';
+  document.getElementById('qnum-ov').classList.add('open');
+  renderDashboard();renderQueue();
+}
+
+// ======================== APPOINTMENTS ========================
+let selApSvc='';
+function openAppt(id){
+  selApSvc=services[0]?.id||'';
+  document.getElementById('appt-id').value='';
+  document.getElementById('ap-name').value='';document.getElementById('ap-phone').value='';
+  document.getElementById('ap-date').value=today();document.getElementById('ap-time').value='';
+  document.getElementById('ap-notes').value='';document.getElementById('ap-status').value='scheduled';
+  if(id){
+    const a=appts.find(x=>x.id===id);
+    if(a){
+      selApSvc=a.serviceId;
+      document.getElementById('appt-id').value=a.id;
+      document.getElementById('ap-name').value=a.name;document.getElementById('ap-phone').value=a.phone||'';
+      document.getElementById('ap-date').value=a.date;document.getElementById('ap-time').value=a.time;
+      document.getElementById('ap-notes').value=a.notes||'';document.getElementById('ap-status').value=a.status;
+      document.getElementById('appt-title').textContent='แก้ไขนัดหมาย';
+    }
+  } else { document.getElementById('appt-title').textContent='นัดหมายใหม่'; }
+  buildSvcPicker('ap-svcs',selApSvc,'ap');
+  document.getElementById('appt-ov').classList.add('open');
+}
+
+function saveAppt(){
+  const name=document.getElementById('ap-name').value.trim();
+  const date=document.getElementById('ap-date').value;
+  const time=document.getElementById('ap-time').value;
+  if(!name||!date||!time){toast('กรุณากรอกข้อมูลให้ครบ');return;}
+  const id=document.getElementById('appt-id').value;
+  const data={name,phone:document.getElementById('ap-phone').value.trim(),date,time,serviceId:selApSvc,status:document.getElementById('ap-status').value,notes:document.getElementById('ap-notes').value.trim()};
+  if(id){const i=appts.findIndex(a=>a.id===id);appts[i]={...appts[i],...data};toast('แก้ไขแล้ว ✓');}
+  else{appts.push({id:uid(),createdAt:today(),...data});toast('บันทึกนัดหมายแล้ว ✓');}
+  persist();closeM('appt-ov');renderAppts();renderDashboard();
+}
+
+function delAppt(id){if(!confirm('ลบนัดหมาย?'))return;appts=appts.filter(a=>a.id!==id);persist();renderAppts();}
+
+function apptToQ(id){
+  const a=appts.find(x=>x.id===id);if(!a)return;
+  if(queues.find(q=>q.apptId===id&&q.date===today())){toast('อยู่ในคิวแล้ว');return;}
+  const qNum=nextQNum();
+  queues.push({id:uid(),qNum,name:a.name,phone:a.phone||'',serviceId:a.serviceId,type:'appointment',apptId:id,status:'waiting',date:today(),createdAt:new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'})});
+  persist();toast('เพิ่มเข้าคิว '+pad(qNum)+' แล้ว');renderDashboard();
+}
+
+function renderAppts(){
+  const s=(document.getElementById('a-s').value||'').toLowerCase();
+  const df=document.getElementById('a-df').value;
+  const sf=document.getElementById('a-sf').value;
+  const list=appts.filter(a=>(!s||a.name.toLowerCase().includes(s)||(a.phone||'').includes(s))&&(!df||a.date===df)&&(!sf||a.status===sf)).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  document.getElementById('appt-list').innerHTML=list.length===0?'<div class="empty"><span class="ei">📅</span><p>ไม่พบนัดหมาย</p></div>'
+    :list.map(a=>{const s=getSvc(a.serviceId);return`<div class="appt-row">
+      <div class="appt-time"><div class="t">${a.time}</div><div class="d">${a.date}</div></div>
+      <div class="appt-info"><h4>${esc(a.name)} ${a.phone?'<span style="color:var(--gray-400);font-size:11px">· '+esc(a.phone)+'</span>':''}</h4><p>${s.icon} ${s.name} ${a.notes?'· '+esc(a.notes):''}</p></div>
+      <span class="badge b-${a.status}">${stlb(a.status)}</span>
+      <div style="display:flex;gap:5px;flex-shrink:0">
+        <button class="btn btn-info btn-sm" onclick="apptToQ('${a.id}')">+ คิว</button>
+        <button class="btn btn-secondary btn-sm" onclick="openAppt('${a.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="delAppt('${a.id}')">🗑️</button>
+      </div>
+    </div>`}).join('');
+}
+
+// ======================== CALENDAR ========================
+let calD=new Date(),calSel=null;
+function renderCal(){
+  const y=calD.getFullYear(),m=calD.getMonth();
+  const th=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  document.getElementById('cal-title').textContent=th[m]+' '+(y+543);
+  document.getElementById('cal-hdr-row').innerHTML=['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<div class="cal-hdr">${d}</div>`).join('');
+  const fd=new Date(y,m,1).getDay(),ld=new Date(y,m+1,0).getDate(),pl=new Date(y,m,0).getDate(),tds=today();
+  let cells=[];
+  for(let i=fd-1;i>=0;i--) cells.push({d:pl-i,cur:false,dt:fmtD(y,m-1,pl-i)});
+  for(let d=1;d<=ld;d++) cells.push({d,cur:true,dt:fmtD(y,m,d)});
+  while(cells.length<42){let d=cells.length-fd-ld+1;cells.push({d,cur:false,dt:fmtD(y,m+1,d)});}
+  document.getElementById('cal-grid').innerHTML=cells.map(c=>{
+    const aod=appts.filter(a=>a.date===c.dt);
+    return`<div class="cal-day${c.dt===tds?' today':''}${c.dt===calSel?' selected':''}${!c.cur?' other':''}" onclick="selDay('${c.dt}')">
+      <div class="day-n">${c.d}</div>
+      <div class="day-chips">${aod.slice(0,2).map(a=>`<div class="day-chip">${getSvc(a.serviceId).icon} ${a.time}</div>`).join('')}${aod.length>2?`<div class="day-chip">+${aod.length-2}</div>`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+function selDay(dt){
+  calSel=dt;renderCal();
+  const list=appts.filter(a=>a.date===dt).sort((a,b)=>a.time.localeCompare(b.time));
+  const d=new Date(dt);
+  document.getElementById('cal-day-title').textContent=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()+543} (${list.length})`;
+  document.getElementById('cal-day-list').innerHTML=list.length===0?'<div class="empty" style="padding:20px"><p>ไม่มีนัดหมาย</p></div>'
+    :list.map(a=>{const s=getSvc(a.serviceId);return`<div class="appt-row" style="padding:10px 0;border-bottom:1px solid var(--gray-100);">
+      <div class="appt-time"><div class="t">${a.time}</div></div>
+      <div class="appt-info"><h4>${esc(a.name)}</h4><p>${s.icon} ${s.name}</p></div>
+      <div style="display:flex;gap:4px"><span class="badge b-${a.status}">${stlb(a.status)}</span><button class="btn btn-info btn-sm" onclick="apptToQ('${a.id}')">+ คิว</button></div>
+    </div>`}).join('');
+}
+
+function calMove(d){calD.setMonth(calD.getMonth()+d);renderCal();}
+function fmtD(y,m,d){const dt=new Date(y,m,d);return dt.toISOString().split('T')[0];}
+
+// ======================== HISTORY ========================
+function renderHistory(){
+  const f=document.getElementById('h-from').value,t=document.getElementById('h-to').value;
+  const list=queues.filter(q=>(!f||q.date>=f)&&(!t||q.date<=t)).sort((a,b)=>b.date.localeCompare(a.date)||b.qNum-a.qNum);
+  const stTh={waiting:'รอ',serving:'กำลังบริการ',done:'เสร็จ',skipped:'ข้าม'};
+  document.getElementById('hist-tbody').innerHTML=list.length===0?'<tr><td colspan="6" style="text-align:center;color:var(--gray-400);padding:32px">ไม่พบข้อมูล</td></tr>'
+    :list.map(q=>{const s=getSvc(q.serviceId);return`<tr><td><strong>${pad(q.qNum)}</strong></td><td>${esc(q.name)}</td><td>${s.icon} ${s.name}</td><td>${q.date}</td><td>${q.calledAt||'-'}</td><td><span class="badge b-${q.status}">${stTh[q.status]}</span></td></tr>`;}).join('');
+}
+
+function clearHist(){document.getElementById('h-from').value='';document.getElementById('h-to').value='';renderHistory();}
+
+// ======================== SETTINGS ========================
+function renderSvcSettings(){
+  document.getElementById('svc-settings-list').innerHTML=services.map(s=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray-100);">
+      <span style="font-size:20px">${s.icon}</span>
+      <div style="flex:1"><div style="font-size:14px;font-weight:500">${esc(s.name)}</div><div style="font-size:12px;color:var(--gray-400)">${s.dur} นาที</div></div>
+      <button class="btn btn-secondary btn-sm" onclick="openEditSvc('${s.id}')">✏️</button>
+      <button class="btn btn-danger btn-sm" onclick="delSvc('${s.id}')">🗑️</button>
+    </div>`).join('');
+  // load sheets url
+  const u=localStorage.getItem('qp_sheets_url')||'';
+  document.getElementById('sheets-url').value=u;
+}
+
+function openAddSvc(){document.getElementById('sv-id').value='';document.getElementById('sv-name').value='';document.getElementById('sv-icon').value='';document.getElementById('sv-dur').value='30';document.getElementById('svc-ov').classList.add('open');}
+function openEditSvc(id){const s=services.find(x=>x.id===id);if(!s)return;document.getElementById('sv-id').value=s.id;document.getElementById('sv-name').value=s.name;document.getElementById('sv-icon').value=s.icon;document.getElementById('sv-dur').value=s.dur;document.getElementById('svc-ov').classList.add('open');}
+function saveSvc(){
+  const name=document.getElementById('sv-name').value.trim();if(!name){toast('กรุณากรอกชื่อ');return;}
+  const id=document.getElementById('sv-id').value;
+  const data={name,icon:document.getElementById('sv-icon').value||'📋',dur:+document.getElementById('sv-dur').value||20};
+  if(id){const i=services.findIndex(s=>s.id===id);services[i]={...services[i],...data};}
+  else services.push({id:uid(),...data});
+  persist();closeM('svc-ov');renderSvcSettings();toast('บันทึกแล้ว ✓');
+}
+function delSvc(id){if(!confirm('ลบบริการ?'))return;services=services.filter(s=>s.id!==id);persist();renderSvcSettings();}
+
+// ======================== EXPORT / IMPORT ========================
+function exportData(){
+  const blob=new Blob([JSON.stringify({cfg,services,queues,appts},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`queue-pro-backup-${today()}.json`;a.click();
+  toast('Export แล้ว ✓');
+}
+function importData(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{try{const d=JSON.parse(ev.target.result);cfg=d.cfg||cfg;services=d.services||services;queues=d.queues||queues;appts=d.appts||appts;persist();applyBranding();applyTheme(cfg?.theme||'clinic');renderDashboard();toast('Import สำเร็จ ✓');}catch{toast('ไฟล์ไม่ถูกต้อง');}};
+  r.readAsText(f);
+}
+function clearAll(){if(!confirm('ล้างข้อมูลทั้งหมด?'))return;queues=[];appts=[];persist();toast('ล้างแล้ว');}
+
+// ======================== GOOGLE SHEETS SYNC ========================
+function saveUrl(){const u=document.getElementById('sheets-url').value.trim();localStorage.setItem('qp_sheets_url',u);document.getElementById('url-status').textContent=u?'✓ บันทึก URL':'';document.getElementById('url-status').style.color=u?'var(--success)':'var(--gray-400)';}
+
+async function syncSheets(){
+  const url=localStorage.getItem('qp_sheets_url')||'';
+  if(!url){toast('ตั้งค่า Google Sheets URL ก่อน (ไปที่ตั้งค่า)');go('settings');return;}
+  const btn=document.getElementById('sync-btn');
+  btn.innerHTML='<span class="spin">⏳</span> Syncing...';btn.disabled=true;
+  showBanner('sync','⏳ กำลัง Sync...');
+  try{
+    const res=await fetch(url+'?action=list');
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const json=await res.json();
+    if(!json.success)throw new Error(json.message);
+    let added=0,updated=0;
+    (json.data||[]).forEach(row=>{
+      const key=(row.name+row.date+row.time).replace(/\s/g,'').toLowerCase();
+      const ex=appts.find(a=>(a.name+a.date+a.time).replace(/\s/g,'').toLowerCase()===key);
+      const d={name:row.name||'',phone:row.phone||'',date:row.date||'',time:row.time||'',serviceId:matchSvc(row.service),status:row.status||'scheduled',notes:row.notes||'',source:'google_sheets'};
+      if(ex){Object.assign(ex,d);updated++;}
+      else{appts.push({id:uid(),createdAt:today(),...d});added++;}
+    });
+    persist();renderDashboard();
+    showBanner('ok',`✓ Sync สำเร็จ เพิ่ม ${added} / อัปเดต ${updated}`);
+    toast(`🟢 Sync สำเร็จ`);
+  }catch(err){showBanner('err','❌ '+err.message);toast('Sync ล้มเหลว: '+err.message);}
+  finally{btn.innerHTML='🔄 Sync Sheets';btn.disabled=false;}
+}
+
+function matchSvc(n){if(!n)return services[0]?.id||'';const f=services.find(s=>s.name.toLowerCase().includes((n||'').toLowerCase())||(n||'').toLowerCase().includes(s.name.toLowerCase()));return f?f.id:services[0]?.id||'';}
+
+function showBanner(type,msg){
+  const b=document.getElementById('sync-banner');
+  b.className='sync-banner show'+(type==='ok'?' ok':type==='err'?' err':'');
+  document.getElementById('sync-spin').innerHTML=type==='sync'?'<span class="spin">⏳</span>':'';
+  document.getElementById('sync-msg').textContent=msg;
+}
+
+// ======================== SVC PICKER ========================
+function buildSvcPicker(cid,selId,prefix){
+  document.getElementById(cid).innerHTML=services.map(s=>`
+    <div class="svc-chip ${s.id===selId?'sel':''}" onclick="pickSvc('${cid}','${s.id}','${prefix}')">
+      <span class="ci">${s.icon}</span><span class="cn">${esc(s.name)}</span><span class="cd">${s.dur}น.</span>
+    </div>`).join('');
+}
+
+function pickSvc(cid,id,prefix){
+  document.querySelectorAll('#'+cid+' .svc-chip').forEach(c=>c.classList.remove('sel'));
+  document.querySelector(`#${cid} [onclick*="'${id}'"]`)?.classList.add('sel');
+  if(prefix==='wk') selWkSvc=id;
+  if(prefix==='ap') selApSvc=id;
+}
+
+// ======================== HELPERS ========================
+function stlb(s){return{scheduled:'นัดหมาย',confirmed:'ยืนยันแล้ว',cancelled:'ยกเลิก'}[s]||s;}
+
+// ======================== BOOT ========================
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+document.getElementById('today-chip').textContent=new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+document.getElementById('h-from').value=today();
+document.getElementById('h-to').value=today();
+
+// Init
+if(!cfg){
+  // First run: show wizard
+  openWizard();
+} else {
+  // Returning user
+  document.getElementById('wizard').style.display='none';
+  applyTheme(cfg.theme||'clinic');
+  applyBranding();
+  // load sheets url
+  const u=localStorage.getItem('qp_sheets_url')||'';
+  if(u&&document.getElementById('sheets-url')) document.getElementById('sheets-url').value=u;
+  renderDashboard();
+  // auto sync every 5min
+  if(u) setInterval(syncSheets,5*60*1000);
+}
+</script>
+</body>
+</html>

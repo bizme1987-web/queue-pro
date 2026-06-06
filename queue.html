@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบนัดหมาย & คิว</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --primary:#6366f1;--primary-dark:#4f46e5;--secondary:#06b6d4;
+  --success:#10b981;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6;
+  --sidebar:#1e1b4b;--bg:#f0f4ff;
+  --gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;
+  --gray-400:#94a3b8;--gray-600:#475569;--gray-800:#1e293b;--text:#334155;
+  --shadow:0 1px 3px rgba(0,0,0,.1);--shadow-md:0 4px 12px rgba(0,0,0,.1);
+  --radius:10px;
+}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+
+/* Sidebar */
+.sidebar{width:240px;background:var(--sidebar);color:#fff;display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;}
+.logo{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.1);}
+.logo h2{font-size:17px;font-weight:700;color:#fff;line-height:1.3;}
+.logo span{color:var(--secondary);font-size:13px;font-weight:400;display:block;margin-top:2px;}
+.nav{flex:1;padding:14px 0;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 20px;cursor:pointer;transition:.2s;border-left:3px solid transparent;color:rgba(255,255,255,.6);font-size:14px;font-weight:500;}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+.nav-item.active{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--secondary);}
+.nav-icon{font-size:17px;width:20px;text-align:center;}
+
+/* Main */
+.main{margin-left:240px;flex:1;display:flex;flex-direction:column;}
+.topbar{background:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow);position:sticky;top:0;z-index:50;}
+.topbar h1{font-size:19px;font-weight:600;color:var(--gray-800);}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.date-badge{background:var(--gray-100);border-radius:6px;padding:6px 12px;font-size:13px;color:var(--gray-600);font-weight:500;}
+.content{padding:22px 28px;flex:1;}
+.sync-bar{display:flex;align-items:center;gap:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:13px;}
+.sync-bar.success{background:#f0fdf4;border-color:#bbf7d0;}
+.sync-bar.error{background:#fef2f2;border-color:#fecaca;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--info);flex-shrink:0;animation:blink 1.2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-dot.done{background:var(--success);animation:none;}
+.sync-dot.err{background:var(--danger);animation:none;}
+.sheets-tag{background:#34a853;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;font-weight:600;margin-left:4px;vertical-align:middle;}
+.btn-sheets{background:#34a853;color:#fff;border:none;padding:8px 14px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:.15s;}
+.btn-sheets:hover{background:#2d9348;}
+.btn-sheets.syncing{opacity:.7;pointer-events:none;}
+.page{display:none;} .page.active{display:block;}
+
+/* Buttons */
+.btn{padding:8px 16px;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:.15s;}
+.btn-primary{background:var(--primary);color:#fff;} .btn-primary:hover{background:var(--primary-dark);}
+.btn-success{background:var(--success);color:#fff;} .btn-success:hover{filter:brightness(.92);}
+.btn-warning{background:var(--warning);color:#fff;} .btn-warning:hover{filter:brightness(.92);}
+.btn-danger{background:#fee2e2;color:var(--danger);} .btn-danger:hover{background:#fecaca;}
+.btn-secondary{background:var(--gray-100);color:var(--gray-800);border:1px solid var(--gray-200);} .btn-secondary:hover{background:var(--gray-200);}
+.btn-info{background:#dbeafe;color:#1d4ed8;}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.btn-lg{padding:12px 24px;font-size:15px;}
+.btn-icon{padding:7px;border-radius:7px;background:var(--gray-100);border:1px solid var(--gray-200);cursor:pointer;font-size:15px;transition:.15s;}
+.btn-icon:hover{background:var(--gray-200);}
+
+/* Cards */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;}
+.card-title{font-size:15px;font-weight:600;color:var(--gray-800);margin-bottom:16px;}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.stat-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;display:flex;align-items:center;gap:14px;}
+.stat-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.si-blue{background:#eff6ff;} .si-green{background:#f0fdf4;} .si-yellow{background:#fffbeb;} .si-red{background:#fef2f2;} .si-purple{background:#faf5ff;}
+.stat-info h3{font-size:26px;font-weight:700;color:var(--gray-800);}
+.stat-info p{font-size:12px;color:var(--gray-400);margin-top:2px;}
+
+/* Queue Display */
+.queue-display{background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:16px;padding:28px;color:#fff;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;}
+.queue-now h2{font-size:14px;opacity:.8;margin-bottom:6px;}
+.queue-now .num{font-size:72px;font-weight:800;line-height:1;}
+.queue-now .name{font-size:16px;opacity:.9;margin-top:6px;}
+.queue-actions{display:flex;flex-direction:column;gap:10px;}
+.btn-call{background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.4);padding:12px 24px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s;display:flex;align-items:center;gap:8px;}
+.btn-call:hover{background:rgba(255,255,255,.3);}
+.btn-done{background:#10b981;color:#fff;padding:12px 24px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s;display:flex;align-items:center;gap:8px;border:none;}
+.btn-done:hover{background:#059669;}
+.queue-waiting{font-size:13px;opacity:.8;text-align:center;margin-top:8px;}
+
+/* Queue List */
+.queue-list{display:flex;flex-direction:column;gap:0;}
+.queue-item{display:flex;align-items:center;gap:14px;padding:13px 16px;border-bottom:1px solid var(--gray-100);transition:.15s;}
+.queue-item:hover{background:#f8fafc;}
+.q-num{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex-shrink:0;}
+.q-num.waiting{background:#eff6ff;color:#3b82f6;}
+.q-num.serving{background:#f0fdf4;color:#10b981;}
+.q-num.done{background:#f1f5f9;color:#94a3b8;}
+.q-num.skipped{background:#fff7ed;color:#f97316;}
+.q-info{flex:1;}
+.q-info h4{font-size:14px;font-weight:600;}
+.q-info p{font-size:12px;color:var(--gray-400);margin-top:2px;}
+.q-actions{display:flex;gap:6px;}
+
+/* Badges */
+.badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-waiting{background:#dbeafe;color:#1d4ed8;}
+.badge-serving{background:#d1fae5;color:#065f46;}
+.badge-done{background:#f1f5f9;color:#64748b;}
+.badge-skipped{background:#ffedd5;color:#c2410c;}
+.badge-scheduled{background:#e0e7ff;color:#3730a3;}
+.badge-confirmed{background:#d1fae5;color:#065f46;}
+.badge-cancelled{background:#fee2e2;color:#991b1b;}
+.badge-walkin{background:#fef9c3;color:#92400e;}
+
+/* Calendar */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.cal-nav h3{font-size:16px;font-weight:600;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.cal-header{text-align:center;font-size:11px;font-weight:600;color:var(--gray-400);padding:8px 4px;text-transform:uppercase;}
+.cal-day{min-height:70px;padding:4px;border-radius:6px;cursor:pointer;transition:.15s;position:relative;border:1px solid transparent;}
+.cal-day:hover{background:#f0f4ff;border-color:#c7d2fe;}
+.cal-day.today{background:#eff6ff;border-color:#93c5fd;}
+.cal-day.selected{background:#e0e7ff;border-color:#6366f1;}
+.cal-day.other-month .day-num{color:#cbd5e1;}
+.day-num{font-size:13px;font-weight:500;margin-bottom:2px;}
+.day-dot{width:6px;height:6px;border-radius:50%;background:var(--primary);display:inline-block;margin:1px;}
+.day-events{display:flex;flex-wrap:wrap;gap:2px;}
+.day-chip{background:#e0e7ff;color:#3730a3;font-size:10px;padding:1px 4px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+
+/* Appointments List */
+.appt-item{display:flex;align-items:center;gap:14px;padding:13px 16px;border-bottom:1px solid var(--gray-100);}
+.appt-time{width:56px;text-align:center;flex-shrink:0;}
+.appt-time .time{font-size:14px;font-weight:700;color:var(--primary);}
+.appt-time .date-s{font-size:11px;color:var(--gray-400);}
+.appt-info{flex:1;}
+.appt-info h4{font-size:14px;font-weight:600;}
+.appt-info p{font-size:12px;color:var(--gray-400);margin-top:2px;}
+.appt-actions{display:flex;gap:6px;align-items:center;}
+
+/* Toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
+.search-box{flex:1;min-width:180px;position:relative;}
+.search-box input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--gray-200);border-radius:7px;font-size:14px;outline:none;}
+.search-box input:focus{border-color:var(--primary);}
+.s-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--gray-400);font-size:13px;}
+select,input[type=date],input[type=time]{padding:9px 12px;border:1px solid var(--gray-200);border-radius:7px;font-size:14px;outline:none;background:#fff;}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15);animation:up .2s ease;}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.mh{padding:18px 22px;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between;}
+.mh h3{font-size:16px;font-weight:600;}
+.mc{padding:20px 22px;}
+.mf{padding:14px 22px;border-top:1px solid var(--gray-200);display:flex;gap:8px;justify-content:flex-end;}
+.close-btn{background:none;border:none;font-size:18px;cursor:pointer;color:var(--gray-400);padding:4px;border-radius:4px;}
+.close-btn:hover{background:var(--gray-100);}
+
+/* Form */
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:13px;font-weight:500;color:var(--gray-600);margin-bottom:5px;}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;border:1px solid var(--gray-200);border-radius:7px;font-size:14px;outline:none;font-family:inherit;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.1);}
+.fg textarea{resize:vertical;min-height:70px;}
+.fg-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+/* Service chips */
+.service-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.s-chip{padding:10px;border:2px solid var(--gray-200);border-radius:8px;cursor:pointer;text-align:center;transition:.15s;}
+.s-chip:hover{border-color:var(--primary);background:#f0f4ff;}
+.s-chip.sel{border-color:var(--primary);background:#e0e7ff;}
+.s-chip .s-icon2{font-size:20px;display:block;margin-bottom:4px;}
+.s-chip .s-name{font-size:12px;font-weight:500;color:var(--gray-800);}
+.s-chip .s-dur{font-size:11px;color:var(--gray-400);}
+
+/* Table */
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;padding:11px 14px;font-size:11px;font-weight:600;color:var(--gray-400);text-transform:uppercase;letter-spacing:.05em;background:var(--gray-100);border-bottom:1px solid var(--gray-200);}
+td{padding:12px 14px;font-size:14px;border-bottom:1px solid var(--gray-100);}
+tr:hover td{background:#f8fafc;}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--gray-800);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;z-index:3000;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* Two col layout */
+.two-col{display:grid;grid-template-columns:1fr 340px;gap:18px;}
+.full-col{grid-column:1/-1;}
+
+/* Settings */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--gray-100);}
+.setting-row:last-child{border-bottom:none;}
+.setting-label h4{font-size:14px;font-weight:500;}
+.setting-label p{font-size:12px;color:var(--gray-400);margin-top:2px;}
+.toggle{position:relative;width:44px;height:24px;}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{position:absolute;inset:0;background:#cbd5e1;border-radius:12px;cursor:pointer;transition:.3s;}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.3s;}
+.toggle input:checked+.slider{background:var(--primary);}
+.toggle input:checked+.slider:before{transform:translateX(20px);}
+
+/* Empty state */
+.empty{text-align:center;padding:48px 20px;color:var(--gray-400);}
+.empty .e-icon{font-size:40px;display:block;margin-bottom:12px;}
+.empty p{font-size:14px;}
+
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(2,1fr);}.two-col{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo">
+    <h2>🏥 ระบบนัดหมาย</h2>
+    <span>& จัดการคิว</span>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="go('dashboard')"><span class="nav-icon">📊</span><span>ภาพรวมวันนี้</span></div>
+    <div class="nav-item" onclick="go('queue')"><span class="nav-icon">🔢</span><span>คิววันนี้</span></div>
+    <div class="nav-item" onclick="go('appointments')"><span class="nav-icon">📅</span><span>การนัดหมาย</span></div>
+    <div class="nav-item" onclick="go('calendar')"><span class="nav-icon">🗓️</span><span>ปฏิทิน</span></div>
+    <div class="nav-item" onclick="go('history')"><span class="nav-icon">📋</span><span>ประวัติ</span></div>
+    <div class="nav-item" onclick="go('settings')"><span class="nav-icon">⚙️</span><span>ตั้งค่า</span></div>
+  </nav>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <h1 id="page-title">ภาพรวมวันนี้</h1>
+    <div class="topbar-right">
+      <span class="date-badge" id="today-badge"></span>
+      <button class="btn-sheets" id="sync-btn" onclick="syncFromSheets()" title="Sync จาก Google Sheets">🔄 Sync Sheets</button>
+      <button class="btn btn-primary" onclick="openWalkin()">+ Walk-in คิว</button>
+      <button class="btn btn-secondary" onclick="openAddAppt()">📅 นัดหมาย</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div id="sync-status-bar" style="display:none" class="sync-bar">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-status-text"></span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon si-blue">🔢</div><div class="stat-info"><h3 id="ds-total">0</h3><p>คิวทั้งหมดวันนี้</p></div></div>
+        <div class="stat-card"><div class="stat-icon si-yellow">⏳</div><div class="stat-info"><h3 id="ds-waiting">0</h3><p>กำลังรออยู่</p></div></div>
+        <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-info"><h3 id="ds-done">0</h3><p>ให้บริการแล้ว</p></div></div>
+        <div class="stat-card"><div class="stat-icon si-purple">📅</div><div class="stat-info"><h3 id="ds-appt">0</h3><p>นัดหมายวันนี้</p></div></div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="queue-display" id="serving-display">
+            <div class="queue-now">
+              <h2>กำลังให้บริการ</h2>
+              <div class="num" id="serving-num">—</div>
+              <div class="name" id="serving-name">ไม่มีคิวที่กำลังให้บริการ</div>
+              <div id="serving-service" style="font-size:13px;opacity:.75;margin-top:4px;"></div>
+            </div>
+            <div>
+              <div class="queue-actions">
+                <button class="btn-call" onclick="callNext()">📣 เรียกคิวถัดไป</button>
+                <button class="btn-done" onclick="markDone()">✓ เสร็จสิ้น</button>
+              </div>
+              <div class="queue-waiting">รอทั้งหมด: <strong id="waiting-count">0</strong> คน</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+              <div class="card-title" style="margin:0">คิวรอทั้งหมด</div>
+            </div>
+            <div class="queue-list" id="dash-queue-list">
+              <div class="empty"><span class="e-icon">🎉</span><p>ไม่มีคิวรออยู่</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-title">นัดหมายวันนี้</div>
+            <div id="today-appts"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">สถิติบริการวันนี้</div>
+            <div style="position:relative;height:180px;"><canvas id="serviceChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUEUE -->
+    <div class="page" id="page-queue">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="s-icon">🔍</span>
+          <input type="text" placeholder="ค้นหาชื่อ/หมายเลข..." id="q-search" oninput="renderQueue()">
+        </div>
+        <select id="q-filter" onchange="renderQueue()">
+          <option value="">ทุกสถานะ</option>
+          <option value="waiting">รอ</option>
+          <option value="serving">กำลังบริการ</option>
+          <option value="done">เสร็จ</option>
+          <option value="skipped">ข้าม</option>
+        </select>
+        <button class="btn btn-primary" onclick="openWalkin()">+ Walk-in</button>
+        <button class="btn btn-secondary" onclick="resetQueue()">🔄 รีเซ็ตคิว</button>
+      </div>
+      <div class="card">
+        <div id="queue-page-list" class="queue-list"></div>
+      </div>
+    </div>
+
+    <!-- APPOINTMENTS -->
+    <div class="page" id="page-appointments">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="s-icon">🔍</span>
+          <input type="text" placeholder="ค้นหาชื่อ/เบอร์โทร..." id="appt-search" oninput="renderAppts()">
+        </div>
+        <input type="date" id="appt-date-filter" onchange="renderAppts()">
+        <select id="appt-status-filter" onchange="renderAppts()">
+          <option value="">ทุกสถานะ</option>
+          <option value="scheduled">นัดหมาย</option>
+          <option value="confirmed">ยืนยัน</option>
+          <option value="cancelled">ยกเลิก</option>
+        </select>
+        <button class="btn btn-primary" onclick="openAddAppt()">+ นัดหมายใหม่</button>
+      </div>
+      <div class="card">
+        <div id="appt-list"></div>
+      </div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="page" id="page-calendar">
+      <div class="two-col">
+        <div class="card">
+          <div class="cal-nav">
+            <button class="btn-icon" onclick="changeMonth(-1)">◀</button>
+            <h3 id="cal-title"></h3>
+            <button class="btn-icon" onclick="changeMonth(1)">▶</button>
+          </div>
+          <div class="cal-grid" id="cal-headers"></div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-title" id="cal-day-title">เลือกวันเพื่อดูนัดหมาย</div>
+          <div id="cal-day-appts"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="toolbar">
+        <input type="date" id="hist-from">
+        <span style="color:var(--gray-400);font-size:13px;">ถึง</span>
+        <input type="date" id="hist-to">
+        <button class="btn btn-primary" onclick="renderHistory()">ค้นหา</button>
+        <button class="btn btn-secondary" onclick="clearHistoryFilter()">ล้าง</button>
+      </div>
+      <div class="card">
+        <div class="table-container">
+          <table>
+            <thead><tr><th>คิว</th><th>ชื่อ</th><th>บริการ</th><th>วันที่</th><th>เวลาเรียก</th><th>สถานะ</th></tr></thead>
+            <tbody id="history-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <!-- Google Sheets Integration -->
+      <div class="card" style="margin-bottom:18px;border:2px solid #bbf7d0;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <span style="font-size:22px;">📊</span>
+          <div>
+            <div class="card-title" style="margin:0">เชื่อมต่อ Google Sheets</div>
+            <div style="font-size:12px;color:var(--gray-400);">ข้อมูลจาก Google Form / LINE / Facebook ไหลเข้าระบบนัดอัตโนมัติ</div>
+          </div>
+          <span class="sheets-tag">SHEETS</span>
+        </div>
+        <div class="fg">
+          <label style="font-size:13px;font-weight:500;color:var(--gray-600);display:block;margin-bottom:5px;">
+            Google Apps Script Web App URL
+            <a href="https://script.google.com" target="_blank" style="color:var(--primary);font-size:11px;margin-left:6px;">(เปิด Apps Script →)</a>
+          </label>
+          <div style="display:flex;gap:8px;">
+            <input id="sheets-url" type="text" placeholder="https://script.google.com/macros/s/…/exec"
+              style="flex:1;padding:9px 12px;border:1px solid var(--gray-200);border-radius:7px;font-size:13px;"
+              oninput="saveSheetsUrl()">
+            <button class="btn-sheets" onclick="syncFromSheets()">🔄 ทดสอบ Sync</button>
+          </div>
+          <div id="sheets-url-status" style="font-size:12px;margin-top:6px;color:var(--gray-400);"></div>
+        </div>
+        <div style="background:#f0fdf4;border-radius:8px;padding:14px;font-size:13px;line-height:1.8;">
+          <strong>📋 วิธีตั้งค่า (ทำครั้งเดียว):</strong><br>
+          1. เปิด Google Sheets ที่เชื่อมกับ Google Form ของคุณ<br>
+          2. ไปที่ <strong>Extensions → Apps Script</strong><br>
+          3. วางโค้ดจากไฟล์ <code>apps-script.gs</code> แล้ว Save<br>
+          4. คลิก <strong>Deploy → New deployment → Web app</strong><br>
+          &nbsp;&nbsp;&nbsp;• Execute as: <strong>Me</strong> | Who has access: <strong>Anyone</strong><br>
+          5. คัดลอก URL มาวางช่องด้านบน แล้วกด <strong>ทดสอบ Sync</strong>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="background:#eff6ff;border-radius:6px;padding:8px 12px;font-size:12px;flex:1;">
+            <strong>📱 LINE OA</strong><br>แปะลิงก์ Google Form ใน Bio / ตอบกลับอัตโนมัติ
+          </div>
+          <div style="background:#eff6ff;border-radius:6px;padding:8px 12px;font-size:12px;flex:1;">
+            <strong>💬 Facebook</strong><br>ใส่ลิงก์ฟอร์มใน Page Info หรือ Post ปักหมุด
+          </div>
+          <div style="background:#eff6ff;border-radius:6px;padding:8px 12px;font-size:12px;flex:1;">
+            <strong>🔄 Auto Sync</strong><br>กดปุ่ม Sync ด้านบน หรือตั้ง auto-sync ทุก 5 นาที
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+        <div class="card">
+          <div class="card-title">บริการที่ให้</div>
+          <div id="services-list"></div>
+          <button class="btn btn-primary" style="margin-top:12px" onclick="openAddService()">+ เพิ่มบริการ</button>
+        </div>
+        <div class="card">
+          <div class="card-title">การตั้งค่าทั่วไป</div>
+          <div class="setting-row">
+            <div class="setting-label"><h4>รีเซ็ตคิวอัตโนมัติทุกวัน</h4><p>เริ่มนับใหม่ทุก 00:00 น.</p></div>
+            <label class="toggle"><input type="checkbox" id="auto-reset" checked><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label"><h4>แจ้งเตือนก่อนนัด (นาที)</h4><p></p></div>
+            <input type="number" value="30" style="width:80px;padding:6px 10px;border:1px solid var(--gray-200);border-radius:6px;text-align:center;">
+          </div>
+          <div class="setting-row">
+            <div class="setting-label"><h4>ชื่อสถานที่</h4></div>
+            <input type="text" id="place-name" value="คลินิกของฉัน" style="width:160px;padding:6px 10px;border:1px solid var(--gray-200);border-radius:6px;">
+          </div>
+          <div class="setting-row">
+            <div class="setting-label"><h4>ล้างข้อมูลทั้งหมด</h4><p>คิว + นัดหมาย + บริการ</p></div>
+            <button class="btn btn-danger btn-sm" onclick="clearAll()">ล้างข้อมูล</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- Modal: Walk-in / Add Queue -->
+<div class="overlay" id="walkin-modal">
+  <div class="modal">
+    <div class="mh"><h3>เพิ่มคิว Walk-in</h3><button class="close-btn" onclick="closeM('walkin-modal')">✕</button></div>
+    <div class="mc">
+      <div class="fg-row">
+        <div class="fg"><label>ชื่อ *</label><input id="wk-name" type="text" placeholder="ชื่อลูกค้า"></div>
+        <div class="fg"><label>เบอร์โทร</label><input id="wk-phone" type="tel" placeholder="0xx-xxx-xxxx"></div>
+      </div>
+      <div class="fg"><label>บริการ *</label><div class="service-grid" id="wk-services"></div></div>
+      <div class="fg"><label>หมายเหตุ</label><textarea id="wk-notes" placeholder="บันทึกเพิ่มเติม..."></textarea></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-secondary" onclick="closeM('walkin-modal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveWalkin()">รับคิว</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Appointment -->
+<div class="overlay" id="appt-modal">
+  <div class="modal">
+    <div class="mh"><h3 id="appt-modal-title">นัดหมายใหม่</h3><button class="close-btn" onclick="closeM('appt-modal')">✕</button></div>
+    <div class="mc">
+      <input type="hidden" id="appt-id">
+      <div class="fg-row">
+        <div class="fg"><label>ชื่อ *</label><input id="ap-name" type="text" placeholder="ชื่อลูกค้า"></div>
+        <div class="fg"><label>เบอร์โทร</label><input id="ap-phone" type="tel" placeholder="0xx-xxx-xxxx"></div>
+      </div>
+      <div class="fg-row">
+        <div class="fg"><label>วันที่ *</label><input id="ap-date" type="date"></div>
+        <div class="fg"><label>เวลา *</label><input id="ap-time" type="time"></div>
+      </div>
+      <div class="fg"><label>บริการ</label><div class="service-grid" id="ap-services"></div></div>
+      <div class="fg-row">
+        <div class="fg">
+          <label>สถานะ</label>
+          <select id="ap-status">
+            <option value="scheduled">นัดหมาย</option>
+            <option value="confirmed">ยืนยันแล้ว</option>
+            <option value="cancelled">ยกเลิก</option>
+          </select>
+        </div>
+        <div class="fg"><label>หมายเหตุ</label><input id="ap-notes" type="text" placeholder="บันทึก..."></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-secondary" onclick="closeM('appt-modal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveAppt()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Service -->
+<div class="overlay" id="service-modal">
+  <div class="modal" style="max-width:380px;">
+    <div class="mh"><h3>เพิ่มบริการ</h3><button class="close-btn" onclick="closeM('service-modal')">✕</button></div>
+    <div class="mc">
+      <input type="hidden" id="svc-id">
+      <div class="fg"><label>ชื่อบริการ *</label><input id="svc-name" type="text" placeholder="เช่น ตรวจทั่วไป"></div>
+      <div class="fg-row">
+        <div class="fg"><label>ไอคอน</label><input id="svc-icon" type="text" placeholder="🩺" maxlength="2"></div>
+        <div class="fg"><label>เวลา (นาที)</label><input id="svc-dur" type="number" placeholder="30" min="1"></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-secondary" onclick="closeM('service-modal')">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveSvc()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Queue Number Popup -->
+<div class="overlay" id="qnum-modal">
+  <div class="modal" style="max-width:340px;text-align:center;">
+    <div class="mc" style="padding:36px 24px;">
+      <div style="font-size:14px;color:var(--gray-400);margin-bottom:8px;">หมายเลขคิวของคุณ</div>
+      <div id="qnum-display" style="font-size:96px;font-weight:800;color:var(--primary);line-height:1.1;"></div>
+      <div id="qnum-name" style="font-size:18px;font-weight:600;margin-top:8px;"></div>
+      <div id="qnum-service" style="font-size:13px;color:var(--gray-400);margin-top:4px;"></div>
+      <div id="qnum-wait" style="font-size:13px;color:var(--gray-400);margin-top:6px;"></div>
+    </div>
+    <div class="mf" style="justify-content:center;">
+      <button class="btn btn-primary btn-lg" onclick="closeM('qnum-modal')">รับทราบ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ======================== DATA ========================
+const TODAY = new Date().toISOString().split('T')[0];
+
+let services = JSON.parse(localStorage.getItem('q_services') || 'null');
+let queues   = JSON.parse(localStorage.getItem('q_queues')   || '[]');
+let appts    = JSON.parse(localStorage.getItem('q_appts')    || '[]');
+
+if (!services) {
+  services = [
+    {id:'s1', name:'ตรวจทั่วไป',    icon:'🩺', dur:20},
+    {id:'s2', name:'ฉีดวัคซีน',      icon:'💉', dur:15},
+    {id:'s3', name:'พบแพทย์เฉพาะทาง',icon:'👨‍⚕️',dur:30},
+    {id:'s4', name:'ทำแผล',          icon:'🩹', dur:15},
+    {id:'s5', name:'เจาะเลือด',       icon:'🔬', dur:10},
+    {id:'s6', name:'อื่นๆ',           icon:'📋', dur:20},
+  ];
+}
+if (!appts.length) {
+  appts = [
+    {id:'a1', name:'สมชาย ใจดี',    phone:'081-234-5678', date:TODAY, time:'09:00', serviceId:'s1', status:'confirmed', notes:'', createdAt:TODAY},
+    {id:'a2', name:'สมหญิง รักไทย', phone:'089-876-5432', date:TODAY, time:'10:30', serviceId:'s3', status:'scheduled', notes:'', createdAt:TODAY},
+    {id:'a3', name:'วิชัย ดีมาก',   phone:'062-111-2222', date:TODAY, time:'13:00', serviceId:'s2', status:'confirmed', notes:'', createdAt:TODAY},
+  ];
+}
+
+function persist() {
+  localStorage.setItem('q_services', JSON.stringify(services));
+  localStorage.setItem('q_queues',   JSON.stringify(queues));
+  localStorage.setItem('q_appts',    JSON.stringify(appts));
+}
+
+function uid()   { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function today() { return new Date().toISOString().split('T')[0]; }
+
+// Auto queue number per day
+function nextQNum() {
+  const todayQueues = queues.filter(q => q.date === today());
+  return todayQueues.length > 0 ? Math.max(...todayQueues.map(q => q.qNum)) + 1 : 1;
+}
+
+function getService(id) { return services.find(s => s.id === id) || {name:'ไม่ระบุ', icon:'📋', dur:0}; }
+
+// ======================== NAV ========================
+const pages = ['dashboard','queue','appointments','calendar','history','settings'];
+const titles = {dashboard:'ภาพรวมวันนี้', queue:'คิววันนี้', appointments:'การนัดหมาย', calendar:'ปฏิทินนัดหมาย', history:'ประวัติ', settings:'ตั้งค่า'};
+let svcChart;
+
+function go(name) {
+  pages.forEach((p,i) => {
+    document.getElementById('page-'+p).classList.toggle('active', p===name);
+    document.querySelectorAll('.nav-item')[i].classList.toggle('active', p===name);
+  });
+  document.getElementById('page-title').textContent = titles[name];
+  if (name==='dashboard')    renderDashboard();
+  if (name==='queue')        renderQueue();
+  if (name==='appointments') renderAppts();
+  if (name==='calendar')     renderCalendar();
+  if (name==='history')      renderHistory();
+  if (name==='settings')     renderSettings();
+}
+
+// ======================== DASHBOARD ========================
+function renderDashboard() {
+  const td = today();
+  const tq = queues.filter(q => q.date === td);
+  const waiting = tq.filter(q => q.status === 'waiting');
+  const serving = tq.find(q => q.status === 'serving');
+  const done    = tq.filter(q => q.status === 'done');
+
+  document.getElementById('ds-total').textContent   = tq.length;
+  document.getElementById('ds-waiting').textContent = waiting.length;
+  document.getElementById('ds-done').textContent    = done.length;
+  document.getElementById('ds-appt').textContent    = appts.filter(a => a.date === td).length;
+  document.getElementById('waiting-count').textContent = waiting.length;
+
+  // Serving display
+  if (serving) {
+    const svc = getService(serving.serviceId);
+    document.getElementById('serving-num').textContent  = String(serving.qNum).padStart(3,'0');
+    document.getElementById('serving-name').textContent = serving.name;
+    document.getElementById('serving-service').textContent = svc.icon + ' ' + svc.name;
+  } else {
+    document.getElementById('serving-num').textContent   = '—';
+    document.getElementById('serving-name').textContent  = 'ไม่มีคิวที่กำลังให้บริการ';
+    document.getElementById('serving-service').textContent = '';
+  }
+
+  // Queue list (waiting only)
+  const wlist = document.getElementById('dash-queue-list');
+  if (waiting.length === 0) {
+    wlist.innerHTML = '<div class="empty"><span class="e-icon">🎉</span><p>ไม่มีคิวรออยู่</p></div>';
+  } else {
+    wlist.innerHTML = waiting.map((q,i) => queueItemHTML(q, i+1)).join('');
+  }
+
+  // Today's appointments
+  const ta = appts.filter(a => a.date === td).sort((a,b)=>a.time.localeCompare(b.time));
+  const taEl = document.getElementById('today-appts');
+  if (ta.length === 0) {
+    taEl.innerHTML = '<div class="empty" style="padding:24px"><span class="e-icon">📅</span><p>ไม่มีนัดหมายวันนี้</p></div>';
+  } else {
+    taEl.innerHTML = ta.map(a => {
+      const svc = getService(a.serviceId);
+      return `<div class="appt-item" style="padding:10px 0;border-bottom:1px solid var(--gray-100);">
+        <div class="appt-time"><div class="time">${a.time}</div></div>
+        <div class="appt-info">
+          <h4>${esc(a.name)}</h4>
+          <p>${svc.icon} ${svc.name}</p>
+        </div>
+        <span class="badge badge-${a.status}">${statusLabel(a.status)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Service chart
+  const svcCounts = {};
+  tq.forEach(q => { svcCounts[q.serviceId] = (svcCounts[q.serviceId]||0)+1; });
+  if (svcChart) svcChart.destroy();
+  const svcData = services.map(s => svcCounts[s.id]||0);
+  svcChart = new Chart(document.getElementById('serviceChart'), {
+    type: 'bar',
+    data: {
+      labels: services.map(s => s.icon+' '+s.name),
+      datasets:[{ data:svcData, backgroundColor:'#c7d2fe', borderRadius:4 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,ticks:{stepSize:1}}} }
+  });
+}
+
+function queueItemHTML(q, pos) {
+  const svc = getService(q.serviceId);
+  const statusTh = {waiting:'รอ', serving:'กำลังบริการ', done:'เสร็จ', skipped:'ข้าม'};
+  return `<div class="queue-item">
+    <div class="q-num ${q.status}">${String(q.qNum).padStart(3,'0')}</div>
+    <div class="q-info">
+      <h4>${esc(q.name)} ${q.type==='walkin'?'<span class="badge badge-walkin">Walk-in</span>':''}</h4>
+      <p>${svc.icon} ${svc.name} ${q.phone?'· '+q.phone:''}</p>
+    </div>
+    <span class="badge badge-${q.status}">${statusTh[q.status]}</span>
+    <div class="q-actions">
+      ${q.status==='waiting'?`<button class="btn btn-success btn-sm" onclick="serveQueue('${q.id}')">เรียก</button><button class="btn btn-secondary btn-sm" onclick="skipQueue('${q.id}')">ข้าม</button>`:''}
+      ${q.status==='serving'?`<button class="btn btn-primary btn-sm" onclick="markDone()">เสร็จ</button>`:''}
+      <button class="btn btn-danger btn-sm" onclick="removeQueue('${q.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+// ======================== QUEUE ========================
+function callNext() {
+  const td = today();
+  const serving = queues.find(q => q.date===td && q.status==='serving');
+  if (serving) { toast('มีคิวกำลังให้บริการอยู่แล้ว กรุณากด "เสร็จสิ้น" ก่อน'); return; }
+  const next = queues.filter(q => q.date===td && q.status==='waiting').sort((a,b)=>a.qNum-b.qNum)[0];
+  if (!next) { toast('ไม่มีคิวรออยู่'); return; }
+  serveQueue(next.id);
+}
+
+function serveQueue(id) {
+  const td = today();
+  // complete current serving if any
+  queues.forEach(q => { if (q.date===td && q.status==='serving') q.status='done'; });
+  const q = queues.find(x=>x.id===id);
+  if (q) { q.status='serving'; q.calledAt=new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'}); }
+  persist(); renderDashboard(); renderQueue();
+}
+
+function markDone() {
+  const td = today();
+  const s = queues.find(q => q.date===td && q.status==='serving');
+  if (!s) { toast('ไม่มีคิวที่กำลังให้บริการ'); return; }
+  s.status='done'; s.doneAt=new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'});
+  persist(); renderDashboard(); renderQueue(); toast('เสร็จสิ้นการให้บริการ ✓');
+}
+
+function skipQueue(id) {
+  const q = queues.find(x=>x.id===id);
+  if (q) q.status='skipped';
+  persist(); renderDashboard(); renderQueue(); toast('ข้ามคิวแล้ว');
+}
+
+function removeQueue(id) {
+  if (!confirm('ลบคิวนี้?')) return;
+  queues = queues.filter(q=>q.id!==id);
+  persist(); renderDashboard(); renderQueue();
+}
+
+function renderQueue() {
+  const s   = (document.getElementById('q-search').value||'').toLowerCase();
+  const sta = document.getElementById('q-filter').value;
+  const td  = today();
+  const list= queues.filter(q => q.date===td
+    && (!s   || q.name.toLowerCase().includes(s) || String(q.qNum).includes(s))
+    && (!sta || q.status===sta)
+  ).sort((a,b)=>a.qNum-b.qNum);
+
+  const el = document.getElementById('queue-page-list');
+  el.innerHTML = list.length===0
+    ? '<div class="empty"><span class="e-icon">🔢</span><p>ไม่มีคิว</p></div>'
+    : list.map(q=>queueItemHTML(q)).join('');
+}
+
+function resetQueue() {
+  if (!confirm('รีเซ็ตคิววันนี้ทั้งหมด?')) return;
+  const td = today();
+  queues = queues.filter(q=>q.date!==td);
+  persist(); renderDashboard(); renderQueue(); toast('รีเซ็ตคิวแล้ว');
+}
+
+// ======================== WALK-IN ========================
+let selectedWkSvc = '';
+function openWalkin() {
+  selectedWkSvc = services[0]?.id||'';
+  document.getElementById('wk-name').value  = '';
+  document.getElementById('wk-phone').value = '';
+  document.getElementById('wk-notes').value = '';
+  renderSvcPicker('wk-services', selectedWkSvc, v=>{ selectedWkSvc=v; });
+  document.getElementById('walkin-modal').classList.add('open');
+}
+
+function saveWalkin() {
+  const name = document.getElementById('wk-name').value.trim();
+  if (!name) { toast('กรุณากรอกชื่อ'); return; }
+  if (!selectedWkSvc) { toast('กรุณาเลือกบริการ'); return; }
+  const qNum = nextQNum();
+  const svc  = getService(selectedWkSvc);
+  const waiting = queues.filter(q=>q.date===today()&&q.status==='waiting').length;
+  queues.push({
+    id:uid(), qNum, name, phone:document.getElementById('wk-phone').value.trim(),
+    serviceId:selectedWkSvc, type:'walkin', status:'waiting', date:today(),
+    notes:document.getElementById('wk-notes').value.trim(), createdAt:new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'})
+  });
+  persist();
+  closeM('walkin-modal');
+  // Show queue number popup
+  document.getElementById('qnum-display').textContent = String(qNum).padStart(3,'0');
+  document.getElementById('qnum-name').textContent    = name;
+  document.getElementById('qnum-service').textContent = svc.icon+' '+svc.name;
+  document.getElementById('qnum-wait').textContent    = `มีคิวรออยู่ก่อน ${waiting} คน`;
+  document.getElementById('qnum-modal').classList.add('open');
+  renderDashboard(); renderQueue(); toast('รับคิวแล้ว!');
+}
+
+// ======================== APPOINTMENTS ========================
+let selectedApSvc = '';
+function openAddAppt() {
+  selectedApSvc = services[0]?.id||'';
+  document.getElementById('appt-modal-title').textContent = 'นัดหมายใหม่';
+  document.getElementById('appt-id').value = '';
+  document.getElementById('ap-name').value  = '';
+  document.getElementById('ap-phone').value = '';
+  document.getElementById('ap-date').value  = today();
+  document.getElementById('ap-time').value  = '';
+  document.getElementById('ap-notes').value = '';
+  document.getElementById('ap-status').value = 'scheduled';
+  renderSvcPicker('ap-services', selectedApSvc, v=>{ selectedApSvc=v; });
+  document.getElementById('appt-modal').classList.add('open');
+}
+
+function editAppt(id) {
+  const a = appts.find(x=>x.id===id); if (!a) return;
+  selectedApSvc = a.serviceId;
+  document.getElementById('appt-modal-title').textContent = 'แก้ไขนัดหมาย';
+  document.getElementById('appt-id').value    = a.id;
+  document.getElementById('ap-name').value    = a.name;
+  document.getElementById('ap-phone').value   = a.phone||'';
+  document.getElementById('ap-date').value    = a.date;
+  document.getElementById('ap-time').value    = a.time;
+  document.getElementById('ap-notes').value   = a.notes||'';
+  document.getElementById('ap-status').value  = a.status;
+  renderSvcPicker('ap-services', selectedApSvc, v=>{ selectedApSvc=v; });
+  document.getElementById('appt-modal').classList.add('open');
+}
+
+function saveAppt() {
+  const name = document.getElementById('ap-name').value.trim();
+  const date = document.getElementById('ap-date').value;
+  const time = document.getElementById('ap-time').value;
+  if (!name || !date || !time) { toast('กรุณากรอกข้อมูลให้ครบ'); return; }
+  const id = document.getElementById('appt-id').value;
+  const data = { name, phone:document.getElementById('ap-phone').value.trim(), date, time, serviceId:selectedApSvc, status:document.getElementById('ap-status').value, notes:document.getElementById('ap-notes').value.trim() };
+  if (id) {
+    const i = appts.findIndex(a=>a.id===id);
+    appts[i] = {...appts[i],...data};
+    toast('แก้ไขนัดหมายแล้ว ✓');
+  } else {
+    appts.push({id:uid(), createdAt:today(), ...data});
+    toast('บันทึกนัดหมายแล้ว ✓');
+  }
+  persist(); closeM('appt-modal'); renderAppts(); renderDashboard();
+}
+
+function deleteAppt(id) {
+  if (!confirm('ลบนัดหมายนี้?')) return;
+  appts = appts.filter(a=>a.id!==id);
+  persist(); renderAppts(); toast('ลบแล้ว');
+}
+
+function apptToQueue(id) {
+  const a = appts.find(x=>x.id===id); if (!a) return;
+  const already = queues.find(q=>q.apptId===id && q.date===today());
+  if (already) { toast('นัดหมายนี้อยู่ในคิวแล้ว'); return; }
+  const qNum = nextQNum();
+  queues.push({id:uid(), qNum, name:a.name, phone:a.phone||'', serviceId:a.serviceId, type:'appointment', apptId:id, status:'waiting', date:today(), createdAt:new Date().toLocaleTimeString('th',{hour:'2-digit',minute:'2-digit'})});
+  persist(); toast('เพิ่มเข้าคิวแล้ว — คิวที่ '+String(qNum).padStart(3,'0'));
+}
+
+function renderAppts() {
+  const s   = (document.getElementById('appt-search').value||'').toLowerCase();
+  const df  = document.getElementById('appt-date-filter').value;
+  const st  = document.getElementById('appt-status-filter').value;
+  const list= appts.filter(a =>
+    (!s  || a.name.toLowerCase().includes(s)||(a.phone||'').includes(s))
+    &&(!df || a.date===df)
+    &&(!st || a.status===st)
+  ).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+
+  const el = document.getElementById('appt-list');
+  el.innerHTML = list.length===0
+    ? '<div class="empty"><span class="e-icon">📅</span><p>ไม่พบนัดหมาย</p></div>'
+    : list.map(a=>{
+        const svc = getService(a.serviceId);
+        return `<div class="appt-item">
+          <div class="appt-time"><div class="time">${a.time}</div><div class="date-s">${a.date}</div></div>
+          <div class="appt-info">
+            <h4>${esc(a.name)} ${a.phone?'<span style="color:var(--gray-400);font-weight:400;font-size:12px">· '+esc(a.phone)+'</span>':''}</h4>
+            <p>${svc.icon} ${svc.name} ${a.notes?'· '+esc(a.notes):''}</p>
+          </div>
+          <span class="badge badge-${a.status}">${statusLabel(a.status)}</span>
+          <div class="appt-actions">
+            <button class="btn btn-info btn-sm" onclick="apptToQueue('${a.id}')">+ คิว</button>
+            <button class="btn btn-secondary btn-sm" onclick="editAppt('${a.id}')">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteAppt('${a.id}')">🗑️</button>
+          </div>
+        </div>`;
+      }).join('');
+}
+
+// ======================== CALENDAR ========================
+let calDate = new Date();
+let calSelected = null;
+
+function renderCalendar() {
+  const year  = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const thMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  document.getElementById('cal-title').textContent = thMonths[month] + ' ' + (year+543);
+
+  const hdEl = document.getElementById('cal-headers');
+  const days = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+  hdEl.innerHTML = days.map(d=>`<div class="cal-header">${d}</div>`).join('');
+
+  const firstDay = new Date(year,month,1).getDay();
+  const lastDate = new Date(year,month+1,0).getDate();
+  const prevLast = new Date(year,month,0).getDate();
+  const todayStr = today();
+
+  let cells = [];
+  for (let i=firstDay-1;i>=0;i--) cells.push({day:prevLast-i,cur:false,date:fmtDate(year,month-1,prevLast-i)});
+  for (let d=1;d<=lastDate;d++) cells.push({day:d,cur:true,date:fmtDate(year,month,d)});
+  while (cells.length<42) { let d=cells.length-firstDay-lastDate+1; cells.push({day:d,cur:false,date:fmtDate(year,month+1,d)}); }
+
+  document.getElementById('cal-grid').innerHTML = cells.map(c=>{
+    const apptOnDay = appts.filter(a=>a.date===c.date);
+    const isToday   = c.date===todayStr;
+    const isSel     = c.date===calSelected;
+    const chips     = apptOnDay.slice(0,2).map(a=>getService(a.serviceId).icon+' '+a.time).map(t=>`<div class="day-chip">${t}</div>`).join('');
+    return `<div class="cal-day${isToday?' today':''}${isSel?' selected':''}${!c.cur?' other-month':''}" onclick="selectDay('${c.date}')">
+      <div class="day-num">${c.day}</div>
+      <div class="day-events">${chips}${apptOnDay.length>2?`<div class="day-chip">+${apptOnDay.length-2}</div>`:''}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectDay(date) {
+  calSelected = date;
+  renderCalendar();
+  const list = appts.filter(a=>a.date===date).sort((a,b)=>a.time.localeCompare(b.time));
+  const d = new Date(date);
+  document.getElementById('cal-day-title').textContent = `นัดหมาย ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()+543} (${list.length} รายการ)`;
+  const el = document.getElementById('cal-day-appts');
+  if (list.length===0) { el.innerHTML = '<div class="empty" style="padding:24px"><p>ไม่มีนัดหมาย</p></div>'; return; }
+  el.innerHTML = list.map(a=>{
+    const svc=getService(a.serviceId);
+    return `<div class="appt-item" style="padding:10px 0;border-bottom:1px solid var(--gray-100);">
+      <div class="appt-time"><div class="time">${a.time}</div></div>
+      <div class="appt-info"><h4>${esc(a.name)}</h4><p>${svc.icon} ${svc.name}</p></div>
+      <div style="display:flex;gap:6px;">
+        <span class="badge badge-${a.status}">${statusLabel(a.status)}</span>
+        <button class="btn btn-info btn-sm" onclick="apptToQueue('${a.id}')">+ คิว</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function changeMonth(d) { calDate.setMonth(calDate.getMonth()+d); renderCalendar(); }
+function fmtDate(y,m,d) { const dt=new Date(y,m,d); return dt.toISOString().split('T')[0]; }
+
+// ======================== HISTORY ========================
+function renderHistory() {
+  const from = document.getElementById('hist-from').value;
+  const to   = document.getElementById('hist-to').value;
+  const list = queues.filter(q=>
+    (!from || q.date>=from) && (!to || q.date<=to)
+  ).sort((a,b)=>b.date.localeCompare(a.date)||b.qNum-a.qNum);
+
+  const stTh = {waiting:'รอ',serving:'กำลังบริการ',done:'เสร็จ',skipped:'ข้าม'};
+  document.getElementById('history-table').innerHTML = list.length===0
+    ? '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:32px">ไม่พบข้อมูล</td></tr>'
+    : list.map(q=>{
+        const svc=getService(q.serviceId);
+        return `<tr>
+          <td><strong>${String(q.qNum).padStart(3,'0')}</strong></td>
+          <td>${esc(q.name)}</td>
+          <td>${svc.icon} ${svc.name}</td>
+          <td>${q.date}</td>
+          <td>${q.calledAt||'-'}</td>
+          <td><span class="badge badge-${q.status}">${stTh[q.status]}</span></td>
+        </tr>`;
+      }).join('');
+}
+
+function clearHistoryFilter() {
+  document.getElementById('hist-from').value='';
+  document.getElementById('hist-to').value='';
+  renderHistory();
+}
+
+// ======================== SETTINGS ========================
+function renderSettings() {
+  document.getElementById('services-list').innerHTML = services.map(s=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray-100);">
+      <span style="font-size:20px;">${s.icon}</span>
+      <div style="flex:1;"><div style="font-size:14px;font-weight:500">${esc(s.name)}</div><div style="font-size:12px;color:var(--gray-400)">${s.dur} นาที</div></div>
+      <button class="btn btn-secondary btn-sm" onclick="editSvc('${s.id}')">✏️</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteSvc('${s.id}')">🗑️</button>
+    </div>`).join('');
+}
+
+let editingSvcId = '';
+function openAddService() { editingSvcId=''; document.getElementById('svc-id').value=''; document.getElementById('svc-name').value=''; document.getElementById('svc-icon').value=''; document.getElementById('svc-dur').value='30'; document.getElementById('service-modal').classList.add('open'); }
+function editSvc(id) {
+  const s=services.find(x=>x.id===id); if(!s) return;
+  editingSvcId=id;
+  document.getElementById('svc-id').value  =s.id;
+  document.getElementById('svc-name').value=s.name;
+  document.getElementById('svc-icon').value=s.icon;
+  document.getElementById('svc-dur').value =s.dur;
+  document.getElementById('service-modal').classList.add('open');
+}
+function saveSvc() {
+  const name=document.getElementById('svc-name').value.trim();
+  if(!name){toast('กรุณากรอกชื่อบริการ');return;}
+  const id=document.getElementById('svc-id').value;
+  const data={name, icon:document.getElementById('svc-icon').value||'📋', dur:+document.getElementById('svc-dur').value||20};
+  if(id){const i=services.findIndex(s=>s.id===id);services[i]={...services[i],...data};}
+  else services.push({id:uid(),...data});
+  persist();closeM('service-modal');renderSettings();toast('บันทึกแล้ว ✓');
+}
+function deleteSvc(id) {
+  if(!confirm('ลบบริการนี้?'))return;
+  services=services.filter(s=>s.id!==id);
+  persist();renderSettings();
+}
+function clearAll() {
+  if(!confirm('ล้างข้อมูลทั้งหมด? ไม่สามารถกู้คืนได้'))return;
+  queues=[];appts=[];persist();toast('ล้างข้อมูลแล้ว');
+}
+
+// ======================== GOOGLE SHEETS SYNC ========================
+let autoSyncTimer = null;
+
+function saveSheetsUrl() {
+  const url = document.getElementById('sheets-url').value.trim();
+  localStorage.setItem('q_sheets_url', url);
+  const el = document.getElementById('sheets-url-status');
+  if (url) { el.textContent = '✓ บันทึก URL แล้ว'; el.style.color = '#10b981'; }
+  else { el.textContent = ''; }
+}
+
+function loadSheetsUrl() {
+  const url = localStorage.getItem('q_sheets_url') || '';
+  const el = document.getElementById('sheets-url');
+  if (el) el.value = url;
+  return url;
+}
+
+async function syncFromSheets() {
+  const url = localStorage.getItem('q_sheets_url') || '';
+  if (!url) {
+    toast('⚠️ กรุณาตั้งค่า Google Apps Script URL ใน หน้าตั้งค่า ก่อน');
+    go('settings'); return;
+  }
+
+  // UI: syncing state
+  const btn = document.getElementById('sync-btn');
+  if (btn) { btn.classList.add('syncing'); btn.textContent = '⏳ กำลัง Sync...'; }
+  showSyncBar('loading', 'กำลังดึงข้อมูลจาก Google Sheets...');
+
+  try {
+    const res = await fetch(url + '?action=list', { method: 'GET' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (!json.success) throw new Error(json.message || 'API error');
+
+    const rows = json.data || [];
+    let added = 0, updated = 0;
+
+    rows.forEach(row => {
+      // สร้าง unique key จาก ชื่อ+วันที่+เวลา
+      const key = (row.name + row.date + row.time).replace(/\s/g,'').toLowerCase();
+      const existing = appts.find(a => {
+        const k = (a.name + a.date + a.time).replace(/\s/g,'').toLowerCase();
+        return k === key;
+      });
+
+      // Map service name → service ID
+      const svcId = matchService(row.service);
+
+      const data = {
+        name      : row.name || '',
+        phone     : row.phone || '',
+        date      : row.date || '',
+        time      : row.time || '',
+        serviceId : svcId,
+        status    : row.status || 'scheduled',
+        notes     : row.notes || '',
+        source    : 'google_sheets',
+        rowIndex  : row.rowIndex,
+      };
+
+      if (existing) {
+        Object.assign(existing, data);
+        updated++;
+      } else {
+        appts.push({ id: uid(), createdAt: today(), ...data });
+        added++;
+      }
+    });
+
+    persist();
+    showSyncBar('success', `✓ Sync สำเร็จ! เพิ่ม ${added} รายการ, อัปเดต ${updated} รายการ (จาก Google Sheets)`);
+    toast(`🟢 Sync สำเร็จ — เพิ่ม ${added} / อัปเดต ${updated}`);
+
+    // Refresh current page
+    renderDashboard();
+    if (document.getElementById('page-appointments').classList.contains('active')) renderAppts();
+
+  } catch (err) {
+    showSyncBar('error', '❌ Sync ล้มเหลว: ' + err.message + ' — ตรวจสอบ URL หรือ CORS setting');
+    toast('❌ Sync ล้มเหลว: ' + err.message);
+  } finally {
+    if (btn) { btn.classList.remove('syncing'); btn.textContent = '🔄 Sync Sheets'; }
+  }
+}
+
+function matchService(name) {
+  if (!name) return services[0]?.id || '';
+  const n = name.toLowerCase();
+  const found = services.find(s => s.name.toLowerCase().includes(n) || n.includes(s.name.toLowerCase()));
+  return found ? found.id : services[0]?.id || '';
+}
+
+function showSyncBar(type, msg) {
+  const bar = document.getElementById('sync-status-bar');
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-status-text');
+  if (!bar) return;
+  bar.style.display = 'flex';
+  bar.className = 'sync-bar' + (type==='success'?' success':type==='error'?' error':'');
+  dot.className  = 'sync-dot' + (type==='success'?' done':type==='error'?' err':'');
+  txt.textContent = msg;
+}
+
+function startAutoSync(intervalMs) {
+  if (autoSyncTimer) clearInterval(autoSyncTimer);
+  autoSyncTimer = setInterval(syncFromSheets, intervalMs);
+}
+
+// Auto sync ทุก 5 นาที ถ้ามี URL
+function initAutoSync() {
+  const url = localStorage.getItem('q_sheets_url');
+  if (url) {
+    startAutoSync(5 * 60 * 1000);
+    showSyncBar('loading', 'Auto-sync เปิดอยู่ — จะ sync ทุก 5 นาที (คลิก Sync เพื่อดึงทันที)');
+  }
+}
+
+// ======================== SERVICE PICKER ========================
+function renderSvcPicker(containerId, selectedId, onChange) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = services.map(s=>`
+    <div class="s-chip ${s.id===selectedId?'sel':''}" onclick="pickSvc('${containerId}','${s.id}')">
+      <span class="s-icon2">${s.icon}</span>
+      <span class="s-name">${esc(s.name)}</span>
+      <span class="s-dur">${s.dur} นาที</span>
+    </div>`).join('');
+  el._onChange = onChange;
+}
+
+function pickSvc(containerId, id) {
+  const el = document.getElementById(containerId);
+  el.querySelectorAll('.s-chip').forEach(c=>c.classList.remove('sel'));
+  el.querySelector(`.s-chip[onclick*="${id}"]`)?.classList.add('sel');
+  if(containerId==='wk-services') selectedWkSvc=id;
+  if(containerId==='ap-services') selectedApSvc=id;
+}
+
+// ======================== HELPERS ========================
+function statusLabel(s) { return {scheduled:'นัดหมาย',confirmed:'ยืนยันแล้ว',cancelled:'ยกเลิก'}[s]||s; }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function closeM(id) { document.getElementById(id).classList.remove('open'); }
+function toast(msg) {
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// Init date
+document.getElementById('today-badge').textContent = new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+document.getElementById('hist-from').value = today();
+document.getElementById('hist-to').value   = today();
+
+// Boot
+renderDashboard();
+loadSheetsUrl();
+initAutoSync();
+</script>
+</body>
+</html>

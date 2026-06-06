@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM Pro</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4f46e5; --primary-dark: #3730a3; --secondary: #06b6d4;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --sidebar: #1e1b4b; --bg: #f8fafc;
+            --gray-100: #f1f5f9; --gray-200: #e2e8f0; --gray-400: #94a3b8;
+            --gray-600: #475569; --gray-800: #1e293b; --text: #334155;
+            --shadow: 0 1px 3px rgba(0,0,0,.1); --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1);
+            --radius: 8px;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 240px; background: var(--sidebar); color: #fff; display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; }
+        .sidebar-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.1); }
+        .sidebar-logo h2 { font-size: 20px; font-weight: 700; color: #fff; }
+        .sidebar-logo span { color: var(--secondary); }
+        .sidebar-nav { flex: 1; padding: 16px 0; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; cursor: pointer; transition: all .2s; border-left: 3px solid transparent; color: rgba(255,255,255,.65); font-size: 14px; font-weight: 500; }
+        .nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .nav-item.active { background: rgba(255,255,255,.12); color: #fff; border-left-color: var(--secondary); }
+        .nav-icon { font-size: 18px; width: 20px; text-align: center; }
+
+        /* Main */
+        .main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; }
+        .topbar { background: #fff; padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 50; }
+        .topbar h1 { font-size: 20px; font-weight: 600; color: var(--gray-800); }
+        .content { padding: 24px 28px; flex: 1; }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* Cards */
+        .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; display: flex; align-items: center; gap: 16px; }
+        .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .stat-icon.blue { background: #eff6ff; }
+        .stat-icon.green { background: #f0fdf4; }
+        .stat-icon.yellow { background: #fffbeb; }
+        .stat-icon.purple { background: #faf5ff; }
+        .stat-info h3 { font-size: 24px; font-weight: 700; color: var(--gray-800); }
+        .stat-info p { font-size: 13px; color: var(--gray-400); margin-top: 2px; }
+
+        /* Charts */
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+        .chart-container { position: relative; height: 250px; }
+
+        /* Table */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .05em; background: var(--gray-100); border-bottom: 1px solid var(--gray-200); }
+        td { padding: 14px 16px; font-size: 14px; border-bottom: 1px solid var(--gray-100); }
+        tr:hover td { background: #f8fafc; }
+
+        /* Buttons */
+        .btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: all .15s; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: var(--gray-100); color: var(--gray-800); border: 1px solid var(--gray-200); }
+        .btn-secondary:hover { background: var(--gray-200); }
+        .btn-danger { background: #fee2e2; color: var(--danger); }
+        .btn-danger:hover { background: #fecaca; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+        /* Badges */
+        .badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .badge-lead { background: #dbeafe; color: #1d4ed8; }
+        .badge-prospect { background: #fef9c3; color: #a16207; }
+        .badge-negotiation { background: #fce7f3; color: #be185d; }
+        .badge-won { background: #d1fae5; color: #065f46; }
+        .badge-lost { background: #fee2e2; color: #991b1b; }
+        .badge-active { background: #d1fae5; color: #065f46; }
+        .badge-inactive { background: #f1f5f9; color: #64748b; }
+
+        /* Toolbar */
+        .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+        .search-box { flex: 1; min-width: 200px; position: relative; }
+        .search-box input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid var(--gray-200); border-radius: 6px; font-size: 14px; outline: none; }
+        .search-box input:focus { border-color: var(--primary); }
+        .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--gray-400); font-size: 14px; }
+        select { padding: 9px 12px; border: 1px solid var(--gray-200); border-radius: 6px; font-size: 14px; outline: none; background: #fff; cursor: pointer; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1000; display: none; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.15); animation: fadeUp .2s ease; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--gray-200); display: flex; align-items: center; justify-content: space-between; }
+        .modal-header h3 { font-size: 16px; font-weight: 600; }
+        .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--gray-400); padding: 4px; border-radius: 4px; }
+        .modal-close:hover { background: var(--gray-100); }
+        .modal-body { padding: 20px 24px; }
+        .modal-footer { padding: 16px 24px; border-top: 1px solid var(--gray-200); display: flex; gap: 8px; justify-content: flex-end; }
+
+        /* Form */
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--gray-600); margin-bottom: 6px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--gray-200); border-radius: 6px; font-size: 14px; outline: none; font-family: inherit; transition: border-color .15s; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.1); }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* Kanban */
+        .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+        .kanban-col { min-width: 160px; }
+        .kanban-header { padding: 10px 14px; border-radius: 6px 6px 0 0; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+        .kanban-header.lead { background: #dbeafe; color: #1d4ed8; }
+        .kanban-header.prospect { background: #fef9c3; color: #a16207; }
+        .kanban-header.negotiation { background: #fce7f3; color: #be185d; }
+        .kanban-header.won { background: #d1fae5; color: #065f46; }
+        .kanban-header.lost { background: #fee2e2; color: #991b1b; }
+        .kanban-body { background: var(--gray-100); border-radius: 0 0 6px 6px; padding: 8px; min-height: 400px; display: flex; flex-direction: column; gap: 8px; }
+        .kanban-card { background: #fff; border-radius: 6px; padding: 12px; box-shadow: var(--shadow); cursor: pointer; transition: transform .15s, box-shadow .15s; }
+        .kanban-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .kanban-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+        .kanban-card p { font-size: 12px; color: var(--gray-400); }
+        .kanban-card .kvalue { font-size: 13px; font-weight: 600; color: var(--success); margin-top: 6px; }
+        .kanban-total { font-size: 11px; color: var(--gray-400); text-align: right; padding: 4px 0; }
+
+        /* Timeline */
+        .timeline { display: flex; flex-direction: column; }
+        .timeline-item { display: flex; gap: 16px; padding-bottom: 20px; position: relative; align-items: flex-start; }
+        .timeline-item:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--gray-200); }
+        .timeline-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; z-index: 1; }
+        .timeline-dot.call { background: #dbeafe; }
+        .timeline-dot.email { background: #fef9c3; }
+        .timeline-dot.meeting { background: #d1fae5; }
+        .timeline-dot.note { background: #f1f5f9; }
+        .timeline-content { flex: 1; }
+        .timeline-meta { font-size: 12px; color: var(--gray-400); }
+        .timeline-text { font-size: 14px; margin-top: 4px; }
+
+        /* Tasks */
+        .task-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--gray-100); }
+        .task-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0; }
+        .task-item.done .task-title { text-decoration: line-through; color: var(--gray-400); }
+        .task-title { flex: 1; font-size: 14px; }
+        .priority-high { color: var(--danger); font-size: 12px; font-weight: 600; }
+        .priority-medium { color: var(--warning); font-size: 12px; font-weight: 600; }
+        .priority-low { color: var(--success); font-size: 12px; font-weight: 600; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 24px; right: 24px; background: var(--gray-800); color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 14px; z-index: 2000; opacity: 0; transform: translateY(10px); transition: all .3s; pointer-events: none; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        /* Section heading */
+        .section-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+
+        @media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
+        @media (max-width: 900px) { .kanban { grid-template-columns: repeat(3,1fr); } .charts-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <h2>CRM <span>Pro</span></h2>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-item active" onclick="showPage('dashboard')">
+            <span class="nav-icon">📊</span><span>Dashboard</span>
+        </div>
+        <div class="nav-item" onclick="showPage('customers')">
+            <span class="nav-icon">👥</span><span>ลูกค้า</span>
+        </div>
+        <div class="nav-item" onclick="showPage('pipeline')">
+            <span class="nav-icon">📈</span><span>Sales Pipeline</span>
+        </div>
+        <div class="nav-item" onclick="showPage('contacts')">
+            <span class="nav-icon">📋</span><span>ประวัติการติดต่อ</span>
+        </div>
+        <div class="nav-item" onclick="showPage('tasks')">
+            <span class="nav-icon">✅</span><span>งานที่ต้องทำ</span>
+        </div>
+    </nav>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <h1 id="page-title">Dashboard</h1>
+        <div>
+            <button class="btn btn-primary" onclick="openAddModal()">+ เพิ่มลูกค้า</button>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- DASHBOARD -->
+        <div class="page active" id="page-dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">👥</div>
+                    <div class="stat-info"><h3 id="stat-customers">0</h3><p>ลูกค้าทั้งหมด</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">💰</div>
+                    <div class="stat-info"><h3 id="stat-revenue">0</h3><p>มูลค่า Deal รวม (บาท)</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon yellow">🎯</div>
+                    <div class="stat-info"><h3 id="stat-won">0</h3><p>ปิดการขายสำเร็จ</p></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple">📋</div>
+                    <div class="stat-info"><h3 id="stat-tasks">0</h3><p>งานค้างอยู่</p></div>
+                </div>
+            </div>
+            <div class="charts-grid">
+                <div class="card">
+                    <div class="section-title">Pipeline Overview</div>
+                    <div class="chart-container"><canvas id="pipelineChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="section-title">มูลค่าตาม Stage</div>
+                    <div class="chart-container"><canvas id="valueChart"></canvas></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="section-title">ลูกค้าล่าสุด</div>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>ชื่อ</th><th>บริษัท</th><th>Stage</th><th>มูลค่า</th><th>วันที่เพิ่ม</th></tr></thead>
+                        <tbody id="recent-customers"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- CUSTOMERS -->
+        <div class="page" id="page-customers">
+            <div class="toolbar">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="ค้นหาลูกค้า..." id="search-customers" oninput="renderCustomers()">
+                </div>
+                <select id="filter-stage" onchange="renderCustomers()">
+                    <option value="">ทุก Stage</option>
+                    <option value="lead">Lead</option>
+                    <option value="prospect">Prospect</option>
+                    <option value="negotiation">Negotiation</option>
+                    <option value="won">Won</option>
+                    <option value="lost">Lost</option>
+                </select>
+                <select id="filter-status" onchange="renderCustomers()">
+                    <option value="">ทุกสถานะ</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ชื่อ-นามสกุล</th><th>บริษัท</th><th>อีเมล</th><th>เบอร์โทร</th>
+                                <th>Stage</th><th>มูลค่า (บาท)</th><th>สถานะ</th><th>จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PIPELINE -->
+        <div class="page" id="page-pipeline">
+            <div class="kanban" id="kanban-board"></div>
+        </div>
+
+        <!-- CONTACTS -->
+        <div class="page" id="page-contacts">
+            <div class="toolbar">
+                <select id="filter-contact-customer" onchange="renderContacts()">
+                    <option value="">ลูกค้าทั้งหมด</option>
+                </select>
+                <select id="filter-contact-type" onchange="renderContacts()">
+                    <option value="">ทุกประเภท</option>
+                    <option value="call">📞 โทรศัพท์</option>
+                    <option value="email">📧 อีเมล</option>
+                    <option value="meeting">🤝 ประชุม</option>
+                    <option value="note">📝 บันทึก</option>
+                </select>
+                <button class="btn btn-primary" onclick="openAddContactModal()">+ บันทึกการติดต่อ</button>
+            </div>
+            <div class="card">
+                <div class="timeline" id="contact-timeline"></div>
+            </div>
+        </div>
+
+        <!-- TASKS -->
+        <div class="page" id="page-tasks">
+            <div class="toolbar">
+                <select id="filter-task-customer" onchange="renderTasks()">
+                    <option value="">ลูกค้าทั้งหมด</option>
+                </select>
+                <select id="filter-task-priority" onchange="renderTasks()">
+                    <option value="">ทุกความสำคัญ</option>
+                    <option value="high">🔴 สูง</option>
+                    <option value="medium">🟡 กลาง</option>
+                    <option value="low">🟢 ต่ำ</option>
+                </select>
+                <button class="btn btn-primary" onclick="openAddTaskModal()">+ เพิ่มงาน</button>
+            </div>
+            <div class="card" id="tasks-list"></div>
+        </div>
+
+    </div>
+</main>
+
+<!-- Modal: Add/Edit Customer -->
+<div class="modal-overlay" id="customer-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="customer-modal-title">เพิ่มลูกค้าใหม่</h3>
+            <button class="modal-close" onclick="closeModal('customer-modal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="customer-id">
+            <div class="form-row">
+                <div class="form-group"><label>ชื่อ *</label><input type="text" id="c-name" placeholder="ชื่อลูกค้า"></div>
+                <div class="form-group"><label>บริษัท</label><input type="text" id="c-company" placeholder="ชื่อบริษัท"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>อีเมล</label><input type="email" id="c-email" placeholder="email@example.com"></div>
+                <div class="form-group"><label>เบอร์โทร</label><input type="tel" id="c-phone" placeholder="0xx-xxx-xxxx"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Stage</label>
+                    <select id="c-stage">
+                        <option value="lead">Lead</option><option value="prospect">Prospect</option>
+                        <option value="negotiation">Negotiation</option><option value="won">Won</option><option value="lost">Lost</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>มูลค่า Deal (บาท)</label><input type="number" id="c-value" placeholder="0"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>สถานะ</label>
+                    <select id="c-status"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                </div>
+                <div class="form-group"><label>ติดต่อล่าสุด</label><input type="date" id="c-lastContact"></div>
+            </div>
+            <div class="form-group"><label>หมายเหตุ</label><textarea id="c-notes" placeholder="บันทึกเพิ่มเติม..."></textarea></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('customer-modal')">ยกเลิก</button>
+            <button class="btn btn-primary" onclick="saveCustomer()">บันทึก</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Contact -->
+<div class="modal-overlay" id="contact-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>บันทึกการติดต่อ</h3>
+            <button class="modal-close" onclick="closeModal('contact-modal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group"><label>ลูกค้า *</label><select id="ct-customer"></select></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ประเภท</label>
+                    <select id="ct-type">
+                        <option value="call">📞 โทรศัพท์</option><option value="email">📧 อีเมล</option>
+                        <option value="meeting">🤝 ประชุม</option><option value="note">📝 บันทึก</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>วันที่</label><input type="date" id="ct-date"></div>
+            </div>
+            <div class="form-group"><label>รายละเอียด *</label><textarea id="ct-notes" placeholder="บันทึกรายละเอียด..."></textarea></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('contact-modal')">ยกเลิก</button>
+            <button class="btn btn-primary" onclick="saveContact()">บันทึก</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Task -->
+<div class="modal-overlay" id="task-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>เพิ่มงาน</h3>
+            <button class="modal-close" onclick="closeModal('task-modal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group"><label>ลูกค้า</label><select id="tk-customer"><option value="">ไม่ระบุ</option></select></div>
+            <div class="form-group"><label>ชื่องาน *</label><input type="text" id="tk-title" placeholder="ระบุงานที่ต้องทำ..."></div>
+            <div class="form-row">
+                <div class="form-group"><label>กำหนดเสร็จ</label><input type="date" id="tk-due"></div>
+                <div class="form-group">
+                    <label>ความสำคัญ</label>
+                    <select id="tk-priority">
+                        <option value="high">🔴 สูง</option><option value="medium" selected>🟡 กลาง</option><option value="low">🟢 ต่ำ</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('task-modal')">ยกเลิก</button>
+            <button class="btn btn-primary" onclick="saveTask()">บันทึก</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ===================== DATA =====================
+let customers = JSON.parse(localStorage.getItem('crm_customers') || 'null');
+let contacts  = JSON.parse(localStorage.getItem('crm_contacts')  || 'null');
+let tasks     = JSON.parse(localStorage.getItem('crm_tasks')     || 'null');
+
+if (!customers) {
+    customers = [
+        { id:'1', name:'สมชาย ใจดี',    company:'บริษัท ABC จำกัด',       email:'somchai@abc.co.th',  phone:'081-234-5678', stage:'prospect',    value:150000, status:'active',   notes:'สนใจระบบ ERP',          createdAt:'2024-01-15', lastContact:'2024-02-01' },
+        { id:'2', name:'สมหญิง รักไทย', company:'ห้างสรรพสินค้า XYZ',      email:'somying@xyz.com',    phone:'089-876-5432', stage:'negotiation', value:300000, status:'active',   notes:'กำลังต่อรองราคา',       createdAt:'2024-01-20', lastContact:'2024-02-05' },
+        { id:'3', name:'วิชัย ประสิทธิ์', company:'ร้านค้า WP',             email:'wichai@wp.co.th',    phone:'062-111-2222', stage:'won',         value:80000,  status:'active',   notes:'ปิดการขายแล้ว',         createdAt:'2024-01-10', lastContact:'2024-01-30' },
+        { id:'4', name:'นภา สดใส',      company:'บริษัท Happy จำกัด',      email:'napa@happy.com',     phone:'095-333-4444', stage:'lead',        value:50000,  status:'active',   notes:'รู้จักจากงาน Expo',      createdAt:'2024-02-01', lastContact:'2024-02-03' },
+        { id:'5', name:'ธนา มั่งมี',    company:'TM Group',                email:'thana@tmgroup.co.th',phone:'086-555-6666', stage:'lost',        value:200000, status:'inactive', notes:'เลือกคู่แข่งแทน',        createdAt:'2023-12-01', lastContact:'2024-01-15' },
+    ];
+    contacts = [
+        { id:'1', customerId:'1', type:'call',    date:'2024-02-01', notes:'โทรนัดประชุม ลูกค้าสนใจ ขอ proposal' },
+        { id:'2', customerId:'2', type:'meeting', date:'2024-02-05', notes:'ประชุม 2 ชั่วโมง ลูกค้าต้องการส่วนลดเพิ่ม 10%' },
+        { id:'3', customerId:'1', type:'email',   date:'2024-01-28', notes:'ส่ง proposal มูลค่า 150,000 บาท' },
+        { id:'4', customerId:'3', type:'note',    date:'2024-01-30', notes:'ลูกค้าชำระเงินแล้ว เริ่ม onboard 1 กุมภาพันธ์' },
+    ];
+    tasks = [
+        { id:'1', customerId:'1', title:'ส่ง proposal ฉบับแก้ไข',    dueDate:'2024-02-10', priority:'high',   done:false },
+        { id:'2', customerId:'2', title:'โทรติดตามผลการประชุม',       dueDate:'2024-02-08', priority:'high',   done:false },
+        { id:'3', customerId:'4', title:'ส่ง brochure ผลิตภัณฑ์',    dueDate:'2024-02-15', priority:'medium', done:false },
+        { id:'4', customerId:'3', title:'ติดตาม onboarding',          dueDate:'2024-02-05', priority:'low',    done:true  },
+    ];
+    persist();
+}
+
+function persist() {
+    localStorage.setItem('crm_customers', JSON.stringify(customers));
+    localStorage.setItem('crm_contacts',  JSON.stringify(contacts));
+    localStorage.setItem('crm_tasks',     JSON.stringify(tasks));
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ===================== NAV =====================
+const pages = ['dashboard','customers','pipeline','contacts','tasks'];
+const titles = { dashboard:'Dashboard', customers:'จัดการลูกค้า', pipeline:'Sales Pipeline', contacts:'ประวัติการติดต่อ', tasks:'งานที่ต้องทำ' };
+let pChart, vChart;
+
+function showPage(name) {
+    pages.forEach((p, i) => {
+        document.getElementById('page-'+p).classList.toggle('active', p===name);
+        document.querySelectorAll('.nav-item')[i].classList.toggle('active', p===name);
+    });
+    document.getElementById('page-title').textContent = titles[name];
+    if (name==='dashboard') renderDashboard();
+    if (name==='customers') renderCustomers();
+    if (name==='pipeline')  renderPipeline();
+    if (name==='contacts')  { fillCustomerSelects(); renderContacts(); }
+    if (name==='tasks')     { fillTaskSelects(); renderTasks(); }
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard() {
+    document.getElementById('stat-customers').textContent = customers.length;
+    document.getElementById('stat-revenue').textContent   = customers.reduce((s,c)=>s+(+c.value||0),0).toLocaleString('th-TH');
+    document.getElementById('stat-won').textContent       = customers.filter(c=>c.stage==='won').length;
+    document.getElementById('stat-tasks').textContent     = tasks.filter(t=>!t.done).length;
+
+    const recent = [...customers].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
+    document.getElementById('recent-customers').innerHTML = recent.map(c=>`
+        <tr>
+            <td><strong>${esc(c.name)}</strong></td>
+            <td>${esc(c.company||'-')}</td>
+            <td><span class="badge badge-${c.stage}">${stageLabel(c.stage)}</span></td>
+            <td>${(+c.value||0).toLocaleString('th-TH')} บาท</td>
+            <td>${c.createdAt}</td>
+        </tr>`).join('');
+
+    const stageKeys = ['lead','prospect','negotiation','won','lost'];
+    const counts = stageKeys.map(s=>customers.filter(c=>c.stage===s).length);
+    const values = stageKeys.map(s=>customers.filter(c=>c.stage===s).reduce((sum,c)=>sum+(+c.value||0),0));
+
+    if (pChart) pChart.destroy();
+    if (vChart) vChart.destroy();
+
+    pChart = new Chart(document.getElementById('pipelineChart'), {
+        type: 'doughnut',
+        data: { labels:['Lead','Prospect','Negotiation','Won','Lost'], datasets:[{ data:counts, backgroundColor:['#3b82f6','#eab308','#ec4899','#10b981','#ef4444'], borderWidth:0 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } } }
+    });
+
+    vChart = new Chart(document.getElementById('valueChart'), {
+        type: 'bar',
+        data: { labels:['Lead','Prospect','Negotiation','Won','Lost'], datasets:[{ label:'มูลค่า (บาท)', data:values, backgroundColor:['#93c5fd','#fde68a','#f9a8d4','#6ee7b7','#fca5a5'], borderRadius:4 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+    });
+}
+
+// ===================== CUSTOMERS =====================
+function renderCustomers() {
+    const q      = (document.getElementById('search-customers').value||'').toLowerCase();
+    const stage  = document.getElementById('filter-stage').value;
+    const status = document.getElementById('filter-status').value;
+    const list   = customers.filter(c =>
+        (!q || c.name.toLowerCase().includes(q) || (c.company||'').toLowerCase().includes(q) || (c.email||'').toLowerCase().includes(q)) &&
+        (!stage  || c.stage===stage) &&
+        (!status || c.status===status)
+    );
+    document.getElementById('customers-table').innerHTML = list.length===0
+        ? '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:32px">ไม่พบข้อมูลลูกค้า</td></tr>'
+        : list.map(c=>`
+            <tr>
+                <td><strong>${esc(c.name)}</strong></td>
+                <td>${esc(c.company||'-')}</td>
+                <td>${esc(c.email||'-')}</td>
+                <td>${esc(c.phone||'-')}</td>
+                <td><span class="badge badge-${c.stage}">${stageLabel(c.stage)}</span></td>
+                <td>${(+c.value||0).toLocaleString('th-TH')}</td>
+                <td><span class="badge badge-${c.status}">${c.status==='active'?'Active':'Inactive'}</span></td>
+                <td style="white-space:nowrap">
+                    <button class="btn btn-secondary btn-sm" onclick="editCustomer('${c.id}')">✏️ แก้ไข</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}')">🗑️ ลบ</button>
+                </td>
+            </tr>`).join('');
+}
+
+function openAddModal() {
+    document.getElementById('customer-modal-title').textContent = 'เพิ่มลูกค้าใหม่';
+    ['customer-id','c-name','c-company','c-email','c-phone','c-value','c-notes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('c-stage').value  = 'lead';
+    document.getElementById('c-status').value = 'active';
+    document.getElementById('c-lastContact').value = today();
+    document.getElementById('customer-modal').classList.add('open');
+}
+
+function editCustomer(id) {
+    const c = customers.find(x=>x.id===id); if (!c) return;
+    document.getElementById('customer-modal-title').textContent = 'แก้ไขข้อมูลลูกค้า';
+    document.getElementById('customer-id').value  = c.id;
+    document.getElementById('c-name').value        = c.name;
+    document.getElementById('c-company').value     = c.company||'';
+    document.getElementById('c-email').value       = c.email||'';
+    document.getElementById('c-phone').value       = c.phone||'';
+    document.getElementById('c-stage').value       = c.stage;
+    document.getElementById('c-value').value       = c.value||'';
+    document.getElementById('c-status').value      = c.status;
+    document.getElementById('c-notes').value       = c.notes||'';
+    document.getElementById('c-lastContact').value = c.lastContact||'';
+    document.getElementById('customer-modal').classList.add('open');
+}
+
+function saveCustomer() {
+    const name = document.getElementById('c-name').value.trim();
+    if (!name) { toast('กรุณากรอกชื่อลูกค้า'); return; }
+    const id   = document.getElementById('customer-id').value;
+    const data = {
+        name, company:document.getElementById('c-company').value.trim(),
+        email:document.getElementById('c-email').value.trim(), phone:document.getElementById('c-phone').value.trim(),
+        stage:document.getElementById('c-stage').value, value:+document.getElementById('c-value').value||0,
+        status:document.getElementById('c-status').value, notes:document.getElementById('c-notes').value.trim(),
+        lastContact:document.getElementById('c-lastContact').value,
+    };
+    if (id) {
+        const i = customers.findIndex(c=>c.id===id);
+        customers[i] = { ...customers[i], ...data };
+        toast('แก้ไขข้อมูลแล้ว ✓');
+    } else {
+        customers.push({ id:uid(), createdAt:today(), ...data });
+        toast('เพิ่มลูกค้าใหม่แล้ว ✓');
+    }
+    persist(); closeModal('customer-modal'); renderCustomers();
+}
+
+function deleteCustomer(id) {
+    if (!confirm('ยืนยันการลบลูกค้านี้?')) return;
+    customers = customers.filter(c=>c.id!==id);
+    persist(); renderCustomers(); toast('ลบลูกค้าแล้ว');
+}
+
+// ===================== PIPELINE =====================
+function renderPipeline() {
+    const stages = [
+        {key:'lead',label:'Lead'},{key:'prospect',label:'Prospect'},
+        {key:'negotiation',label:'Negotiation'},{key:'won',label:'Won'},{key:'lost',label:'Lost'}
+    ];
+    document.getElementById('kanban-board').innerHTML = stages.map(s=>{
+        const cards = customers.filter(c=>c.stage===s.key);
+        const total = cards.reduce((sum,c)=>sum+(+c.value||0),0);
+        return `
+            <div class="kanban-col">
+                <div class="kanban-header ${s.key}"><span>${s.label}</span><span>${cards.length}</span></div>
+                <div class="kanban-body">
+                    ${cards.map(c=>`
+                        <div class="kanban-card" onclick="editCustomer('${c.id}')">
+                            <h4>${esc(c.name)}</h4>
+                            <p>${esc(c.company||'-')}</p>
+                            <div class="kvalue">฿${(+c.value||0).toLocaleString('th-TH')}</div>
+                        </div>`).join('')}
+                    ${cards.length>0?`<div class="kanban-total">รวม ฿${total.toLocaleString('th-TH')}</div>`:''}
+                </div>
+            </div>`;
+    }).join('');
+}
+
+// ===================== CONTACTS =====================
+function fillCustomerSelects() {
+    const opts = customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    document.getElementById('filter-contact-customer').innerHTML = '<option value="">ลูกค้าทั้งหมด</option>' + opts;
+    document.getElementById('ct-customer').innerHTML = opts || '<option>ไม่มีลูกค้า</option>';
+    document.getElementById('ct-date').value = today();
+}
+
+function openAddContactModal() {
+    fillCustomerSelects();
+    document.getElementById('ct-notes').value = '';
+    document.getElementById('contact-modal').classList.add('open');
+}
+
+function saveContact() {
+    const cid   = document.getElementById('ct-customer').value;
+    const notes = document.getElementById('ct-notes').value.trim();
+    if (!cid || !notes) { toast('กรุณากรอกข้อมูลให้ครบ'); return; }
+    contacts.push({ id:uid(), customerId:cid, type:document.getElementById('ct-type').value, date:document.getElementById('ct-date').value, notes });
+    persist(); closeModal('contact-modal'); renderContacts(); toast('บันทึกการติดต่อแล้ว ✓');
+}
+
+function renderContacts() {
+    const cid  = document.getElementById('filter-contact-customer').value;
+    const type = document.getElementById('filter-contact-type').value;
+    const icons  = { call:'📞', email:'📧', meeting:'🤝', note:'📝' };
+    const labels = { call:'โทรศัพท์', email:'อีเมล', meeting:'ประชุม', note:'บันทึก' };
+    const list = contacts.filter(c=>(!cid||c.customerId===cid)&&(!type||c.type===type))
+                         .sort((a,b)=>new Date(b.date)-new Date(a.date));
+    document.getElementById('contact-timeline').innerHTML = list.length===0
+        ? '<div style="text-align:center;color:#94a3b8;padding:32px">ยังไม่มีประวัติการติดต่อ</div>'
+        : list.map(c=>{
+            const cu = customers.find(x=>x.id===c.customerId);
+            return `
+                <div class="timeline-item">
+                    <div class="timeline-dot ${c.type}">${icons[c.type]}</div>
+                    <div class="timeline-content">
+                        <div class="timeline-meta">${labels[c.type]} • ${c.date} • <strong>${cu?esc(cu.name):'ไม่ระบุ'}</strong></div>
+                        <div class="timeline-text">${esc(c.notes)}</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="deleteContact('${c.id}')">✕</button>
+                </div>`;
+        }).join('');
+}
+
+function deleteContact(id) {
+    contacts = contacts.filter(c=>c.id!==id);
+    persist(); renderContacts();
+}
+
+// ===================== TASKS =====================
+function fillTaskSelects() {
+    const opts = customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+    document.getElementById('filter-task-customer').innerHTML = '<option value="">ลูกค้าทั้งหมด</option>' + opts;
+    document.getElementById('tk-customer').innerHTML = '<option value="">ไม่ระบุ</option>' + opts;
+    document.getElementById('tk-due').value = today();
+}
+
+function openAddTaskModal() {
+    fillTaskSelects();
+    document.getElementById('tk-title').value = '';
+    document.getElementById('task-modal').classList.add('open');
+}
+
+function saveTask() {
+    const title = document.getElementById('tk-title').value.trim();
+    if (!title) { toast('กรุณากรอกชื่องาน'); return; }
+    tasks.push({ id:uid(), customerId:document.getElementById('tk-customer').value, title, dueDate:document.getElementById('tk-due').value, priority:document.getElementById('tk-priority').value, done:false });
+    persist(); closeModal('task-modal'); renderTasks(); toast('เพิ่มงานแล้ว ✓');
+}
+
+function renderTasks() {
+    const cid  = document.getElementById('filter-task-customer').value;
+    const prio = document.getElementById('filter-task-priority').value;
+    const pl = {high:0,medium:1,low:2};
+    const list = tasks.filter(t=>(!cid||t.customerId===cid)&&(!prio||t.priority===prio))
+                      .sort((a,b)=>(a.done-b.done)||(pl[a.priority]-pl[b.priority]));
+    const pl2 = {high:'🔴 สูง',medium:'🟡 กลาง',low:'🟢 ต่ำ'};
+    document.getElementById('tasks-list').innerHTML = list.length===0
+        ? '<div style="text-align:center;color:#94a3b8;padding:32px">ไม่มีงาน</div>'
+        : list.map(t=>{
+            const cu = customers.find(c=>c.id===t.customerId);
+            return `
+                <div class="task-item ${t.done?'done':''}">
+                    <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')">
+                    <div class="task-title">
+                        <strong>${esc(t.title)}</strong>
+                        ${cu?`<span style="color:#94a3b8;font-size:12px"> — ${esc(cu.name)}</span>`:''}
+                        <br><span style="color:#94a3b8;font-size:12px">กำหนด: ${t.dueDate||'-'}</span>
+                    </div>
+                    <span class="priority-${t.priority}">${pl2[t.priority]}</span>
+                    <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">✕</button>
+                </div>`;
+        }).join('');
+}
+
+function toggleTask(id) {
+    const t = tasks.find(x=>x.id===id); if (t) { t.done=!t.done; persist(); renderTasks(); }
+}
+
+function deleteTask(id) {
+    tasks = tasks.filter(t=>t.id!==id); persist(); renderTasks();
+}
+
+// ===================== HELPERS =====================
+function stageLabel(s) { return {lead:'Lead',prospect:'Prospect',negotiation:'Negotiation',won:'Won ✓',lost:'Lost'}[s]||s; }
+function today() { return new Date().toISOString().split('T')[0]; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function toast(msg) {
+    const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'), 3000);
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
+
+// Boot
+renderDashboard();
+</script>
+</body>
+</html>
